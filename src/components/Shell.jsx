@@ -106,10 +106,26 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
     payrollGuide: false,
     support: false,
   }));
-  const toggle = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
+  const toggle = (key) => setOpen((current) => {
+    const next = Object.fromEntries(Object.keys(current).map((name) => [name, false]));
+    next[key] = !current[key];
+    return next;
+  });
+  const closeMenus = () => setOpen((current) =>
+    Object.fromEntries(Object.keys(current).map((name) => [name, false]))
+  );
+  const hasOpenMenu = Object.values(open).some(Boolean);
 
   return (
     <nav className="sw-sidebar">
+      {hasOpenMenu && (
+        <button
+          type="button"
+          className="u_sidemenu-dismiss"
+          aria-label="Close navigation menu"
+          onClick={closeMenus}
+        />
+      )}
       <ul className="u_sidemenu">
         <MenuGroup
           name="Requirement Gathering SOP & Standardisation"
@@ -221,7 +237,11 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
               key={link.screen}
               className={pathname === '/support-sync' && index === 0 ? 'u_sidemenu-item-list-active' : ''}
             >
-              <Link href={`/support-sync?screen=${link.screen}`} className="block">
+              <Link
+                href={`/support-sync?screen=${link.screen}`}
+                className="block"
+                onClick={closeMenus}
+              >
                 {link.label}
               </Link>
             </li>

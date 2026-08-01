@@ -2,6 +2,27 @@
 (function (global) {
   'use strict';
   const St = global.Store, U = global.UI, I = global.UI.icon;
+  const embedded = new URLSearchParams(global.location.search).get('embedded') === '1';
+
+  function syncEmbeddedTheme() {
+    if (!embedded) return;
+    try {
+      const productRoot = global.parent.document.documentElement;
+      const applyTheme = () => {
+        const dark = productRoot.dataset.theme === 'dark';
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        St.state.dark = dark;
+      };
+      applyTheme();
+      new MutationObserver(applyTheme).observe(productRoot, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+    } catch (error) {
+      console.warn('SupportSync could not read the product theme.', error);
+    }
+  }
 
   let sidebarCollapsed = false;
   let sidebarOpen = false;
@@ -126,6 +147,7 @@
 
   /* --------------------------------------------------------------- sidebar */
   function sidebar() {
+    if (embedded) return '';
     const role = St.state.role;
     const items = NAV[role];
     return '<aside class="sidebar' + (sidebarCollapsed ? ' collapsed' : '') + (sidebarOpen ? ' open' : '') + '">' +
@@ -188,7 +210,7 @@
           (role === 'client' ? '<select class="select desktop-only" style="width:auto;font-weight:650;font-size:12px" onchange="App.setClient(this.value)">' +
             St.state.clients.map((c) => '<option value="' + c.id + '"' + (c.id === St.state.currentClient ? ' selected' : '') + '>' + c.short + '</option>').join('') + '</select>' : '') +
 
-          '<button class="btn btn-ghost btn-sm" style="padding:8px;position:relative" onclick="App.notifPanel()">' + I('bell', 'w-4 h-4') +
+          (embedded ? '' : '<button class="btn btn-ghost btn-sm" style="padding:8px;position:relative" onclick="App.notifPanel()">' + I('bell', 'w-4 h-4') +
             (unread ? '<span style="position:absolute;top:3px;right:3px;min-width:15px;height:15px;padding:0 4px;border-radius:99px;background:var(--danger);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center">' + unread + '</span>' : '') + '</button>' +
 
           '<button class="btn btn-ghost btn-sm" style="padding:8px" onclick="App.toggleDark()" title="Toggle theme">' + I(St.state.dark ? 'sun' : 'moon', 'w-4 h-4') + '</button>' +
@@ -196,7 +218,7 @@
           '<button class="flex items-center gap-2 pl-1" style="background:none;border:none;cursor:pointer" onclick="location.hash=\'#/' + role + '/profile\'">' +
             U.avatar(St.state.currentUser, 34, true) +
             '<div class="desktop-only" style="text-align:left"><div style="font-size:12.5px;font-weight:700;line-height:1.2">' + St.name(St.state.currentUser) + '</div>' +
-            '<div style="font-size:10.5px;color:var(--ink-3)">' + p.sub() + '</div></div></button>' +
+            '<div style="font-size:10.5px;color:var(--ink-3)">' + p.sub() + '</div></div></button>') +
         '</div>' +
       '</div></header>';
   }
@@ -402,6 +424,7 @@
   global.App = A;
 
   /* ------------------------------------------------------------------ boot */
+  syncEmbeddedTheme();
   St.subscribe(() => { render(); });
   window.addEventListener('hashchange', onRoute);
   document.addEventListener('keydown', (e) => {
