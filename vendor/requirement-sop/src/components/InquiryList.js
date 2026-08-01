@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './InquiryList.css';
 
-const InquiryList = ({ inquiries, onAddClick, onDelete, onEdit, onCreateOrg, onView, onDownload }) => {
+const InquiryList = ({ inquiries, onAddClick, onDelete, onEdit, onStatusChange, onCreateOrg, onView, onDownload }) => {
   const [searchText, setSearchText] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [entriesPerPage] = useState(20);
@@ -139,7 +139,11 @@ const InquiryList = ({ inquiries, onAddClick, onDelete, onEdit, onCreateOrg, onV
                 <td>{inquiry.country}</td>
                 <td className="date-cell">{inquiry.inquiredOn}</td>
                 <td>
-                  <select className="status-select-cell" defaultValue={inquiry.status}>
+                  <select
+                    className="status-select-cell"
+                    value={inquiry.status}
+                    onChange={(event) => onStatusChange(inquiry.id, event.target.value)}
+                  >
                     <option>New</option>
                     <option>In Progress</option>
                     <option>Contacted</option>

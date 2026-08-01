@@ -26,7 +26,9 @@ function App() {
     query.get('view') === 'companies' ? 'companies' : 'inquiries'
   ); // 'inquiries' | 'companies'
   const [inquiries, setInquiries] = useState(() => readStored('rg-sop-inquiries', getInitialInquiries));
-  const [companies, setCompanies] = useState(() => readStored('rg-sop-companies', getInitialCompanies));
+  const [companies, setCompanies] = useState(() =>
+    mergeContactedCompanies(readStored('rg-sop-companies', getInitialCompanies), inquiries)
+  );
   // Full-page HRMS navigation: null = show normal app, object = show HRMS page
   const [hrmsPage, setHrmsPage] = useState(null);
 
@@ -55,8 +57,8 @@ function App() {
 
   const handleAddModalSave = (formData, sopChecks) => {
     if (editingInquiry) {
-      setInquiries(prev => prev.map(inquiry => inquiry.id === editingInquiry.id ? {
-        ...inquiry,
+      const updatedInquiry = {
+        ...editingInquiry,
         name: `${formData.firstName} ${formData.lastName}`.trim(),
         company: formData.companyName,
         email: formData.email,
@@ -74,7 +76,11 @@ function App() {
           day: '2-digit', month: '2-digit', year: 'numeric',
           hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
         }).replace(',', ''),
-      } : inquiry));
+      };
+      setInquiries(prev => prev.map(inquiry => inquiry.id === editingInquiry.id ? updatedInquiry : inquiry));
+      if (updatedInquiry.status === 'Contacted') {
+        setCompanies(current => mergeContactedCompanies(current, [updatedInquiry]));
+      }
       setShowAddModal(false);
       setEditingInquiry(null);
       return;
@@ -100,6 +106,10 @@ function App() {
         hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
       }).replace(',', ''),
     };
+
+    if (newInquiry.status === 'Contacted') {
+      setCompanies(current => mergeContactedCompanies(current, [newInquiry]));
+    }
 
     setPendingInquiry(newInquiry);
     setCurrentSopChecks(sopChecks);
@@ -131,6 +141,23 @@ function App() {
 
   const handleDelete = (id) => {
     setInquiries(prev => prev.filter(inq => inq.id !== id));
+  };
+
+  const handleStatusChange = (id, status) => {
+    const currentInquiry = inquiries.find(inquiry => inquiry.id === id);
+    if (!currentInquiry) return;
+    const updatedInquiry = {
+      ...currentInquiry,
+      status,
+      statusUpdatedOn: new Date().toLocaleString('en-GB', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+      }).replace(',', ''),
+    };
+    setInquiries(prev => prev.map(inquiry => inquiry.id === id ? updatedInquiry : inquiry));
+    if (status === 'Contacted') {
+      setCompanies(current => mergeContactedCompanies(current, [updatedInquiry]));
+    }
   };
 
   const handleCreateOrg = (inquiry) => {
@@ -260,6 +287,7 @@ function App() {
             onAddClick={handleAddClick}
             onDelete={handleDelete}
             onEdit={handleEdit}
+            onStatusChange={handleStatusChange}
             onCreateOrg={handleCreateOrg}
             onView={handleViewPolicy}
             onDownload={handleDownloadPolicy}
@@ -511,4 +539,42 @@ function inquiryToForm(inquiry) {
     extraDescEnabled: inquiry.extraDescEnabled || false,
     extraDescription: inquiry.extraDescription || '',
   };
+}
+
+function companyFromContactedInquiry(inquiry, id) {
+  return {
+    id,
+    sourceInquiryId: inquiry.id,
+    companyName: inquiry.company,
+    billingName: inquiry.company,
+    orgId: `RG${String(inquiry.id).padStart(8, '0')}`,
+    owner: inquiry.name,
+    stage: 'Select Stage',
+    category: '-',
+    mrr: '₹0.00',
+    activeEmp: 0,
+    status: true,
+    isPaid: false,
+    autoBilling: false,
+    paymentBarStatus: false,
+    sopChecks: inquiry.sopChecks || {},
+  };
+}
+
+function mergeContactedCompanies(companies, inquiries) {
+  const result = [...companies];
+  const knownInquiryIds = new Set(result.map(company => company.sourceInquiryId).filter(Boolean));
+  const knownNames = new Set(result.map(company => company.companyName.trim().toLowerCase()));
+  let nextId = result.reduce((highest, company) => Math.max(highest, Number(company.id) || 0), 0);
+
+  inquiries.forEach(inquiry => {
+    const companyName = inquiry.company?.trim();
+    if (inquiry.status !== 'Contacted' || !companyName) return;
+    if (knownInquiryIds.has(inquiry.id) || knownNames.has(companyName.toLowerCase())) return;
+    nextId += 1;
+    result.unshift(companyFromContactedInquiry(inquiry, nextId));
+    knownInquiryIds.add(inquiry.id);
+    knownNames.add(companyName.toLowerCase());
+  });
+  return result;
 }

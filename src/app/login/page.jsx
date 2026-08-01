@@ -48,8 +48,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-sw-bg">
-      <div className="p-6 flex items-center gap-2.5">
+    <div className="sw-login-page flex-1 flex flex-col bg-sw-bg">
+      <div className="sw-login-orb sw-login-orb--one" aria-hidden="true" />
+      <div className="sw-login-orb sw-login-orb--two" aria-hidden="true" />
+
+      <div className="sw-login-brand p-6 flex items-center gap-2.5">
         <LogoMark size={34} />
         <div>
           <div className="font-extrabold text-sw-title text-[16px] leading-none tracking-[-0.015em]">
@@ -61,8 +64,28 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="flex-1 flex justify-center px-5">
-        <div className="u_acc-form self-start">
+      <div className="sw-login-stage flex-1 px-5">
+        <section className="sw-login-story" aria-label="Implementation and support workspace">
+          <div className="sw-login-story__eyebrow">
+            <span /> One connected implementation workspace
+          </div>
+          <h1>Move every client from first requirement to successful go-live.</h1>
+          <p>
+            Standardise discovery, import employee data safely, track onboarding readiness,
+            and keep every support conversation connected to the client.
+          </p>
+          <div className="sw-login-story__features">
+            <div><strong>01</strong><span><b>Gather</b>Reusable SOP-led requirements</span></div>
+            <div><strong>02</strong><span><b>Implement</b>Live readiness and task tracking</span></div>
+            <div><strong>03</strong><span><b>Support</b>One searchable client timeline</span></div>
+          </div>
+          <div className="sw-login-story__signal">
+            <span className="sw-login-story__pulse" /> Workspace ready
+            <small>Import · Onboarding · SupportSync 360</small>
+          </div>
+        </section>
+
+        <div className="u_acc-form sw-login-card">
           <div className="u_p-24">
             <div className="flex justify-center">
               <LogoMark size={40} />
@@ -136,7 +159,7 @@ export default function LoginPage() {
                     key={u.id}
                     type="button"
                     onClick={() => { setIdentifier(u.email); setPassword(u.password); setErrorMsg(''); }}
-                    className="flex items-center gap-2.5 text-left rounded-[5px] border border-sw-border
+                    className="sw-login-demo flex items-center gap-2.5 text-left rounded-[5px] border border-sw-border
                                px-3 py-2 hover:border-sw-blue transition-colors"
                   >
                     <span className="w-7 h-7 rounded-full bg-sw-lightblue text-sw-blue text-[11px]
@@ -159,7 +182,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <p className="text-center text-[13px] text-sw-font py-6">
+      <p className="sw-login-footer text-center text-[13px] text-sw-font py-6">
         Superworks Hackathon 2026 · Super Titians · Implementation &amp; Support
       </p>
     </div>
