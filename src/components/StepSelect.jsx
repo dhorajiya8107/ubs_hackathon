@@ -4,6 +4,13 @@ import { useMemo } from 'react';
 import { Button, Alert, Spinner, Tag } from './ui';
 import { TYPES, dispatchOrder, sheetSavings, typeColumnCount } from '@/lib/schema';
 
+const TYPE_HELP = {
+  22: 'Create employee profiles and core employment records.',
+  24: 'Add employee bank accounts, branches and payment routing details.',
+  30: 'Attach salary structure and compensation to employees.',
+  38: 'Add PF, ESI, PAN, Aadhaar and other statutory details.',
+};
+
 /**
  * Step 1 — choose which import templates this file feeds.
  *
@@ -28,11 +35,11 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
 
   return (
     <div className="u_p-20 space-y-5">
-      <Alert tone="warn">
-        <span className="font-black">⚠</span>
+      <Alert tone="info">
+        <span className="font-black">1</span>
         <div>
-          Today each of these is a <b>separate template-bound Excel upload</b>, filled by hand and
-          run in the right order — with Employee ID, First Name and Last Name re-keyed in every one.
+          <b>Choose the data contained in this import.</b> We will combine the selected areas into
+          one sheet and send them to Superworks in the correct order.
         </div>
       </Alert>
 
@@ -42,13 +49,13 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
           <Tag tone="done">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-sw-green inline-block" />
-              {schemaRemote ? 'schema driven by Firestore' : 'schema live from Firestore'}
+              {schemaRemote ? 'Latest organisation fields loaded' : 'Template fields ready'}
             </span>
           </Tag>
         ) : (
           <Tag tone="none">
             <span className="inline-flex items-center gap-1.5">
-              <Spinner className="!w-3 !h-3" /> loading schema…
+              <Spinner className="!w-3 !h-3" /> Preparing fields…
             </span>
           </Tag>
         )}
@@ -82,13 +89,13 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
               <span className="flex-1 min-w-0">
                 <span className="block font-bold text-sw-title text-[14px]">{t.label}</span>
                 <span className="block text-[12px] mt-0.5">
-                  type <b className="text-sw-title">{t.code}</b> · {t.template}
-                  {on && after.length ? ` · runs after ${after.join(', ')}` : ''}
+                  {TYPE_HELP[t.code]}
+                  {on && after.length ? ` Runs after ${after.join(', ')}.` : ''}
                 </span>
               </span>
 
               <span className="text-[12px] font-semibold text-sw-font shrink-0">
-                {colsFor(t.code)} cols
+                {colsFor(t.code)} fields
               </span>
             </button>
           );
@@ -108,11 +115,11 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
             )}
           </div>
           <div className="text-[12px] mt-1">
-            Dispatch order: {order.map((c) => TYPES[c].label).join(' → ')}
+            Import order: {order.map((c) => TYPES[c].label).join(' → ')}
           </div>
         </div>
         <Button onClick={onNext} disabled={!selected.length}>
-          Continue
+          Continue to file
         </Button>
       </div>
     </div>

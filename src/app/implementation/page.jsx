@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Button, Tag, Alert, Stat, Spinner, InputField, SelectField, toast } from '@/components/ui';
 import { TopBar, SideNav, ContentHeader, ContentBody, FilterBar, FilterSelect } from '@/components/Shell';
@@ -43,6 +43,8 @@ export default function ImplementationPage() {
   const [meetingQuery, setMeetingQuery] = useState('');
   const [meetingModule, setMeetingModule] = useState('');
   const [meetingDate, setMeetingDate] = useState('');
+  const [activeView, setActiveView] = useState('overview');
+  const initialAccountLoaded = useRef(false);
 
   const flash = (m) => toast.success(m);
 
@@ -122,6 +124,14 @@ export default function ImplementationPage() {
 
   const stats = useMemo(() => planStats(plan), [plan]);
 
+  // Keep the global reminder bell in sync with unsaved task/date edits. The
+  // database subscription catches up after Save; this event closes the gap
+  // while the editor and bell are visible together.
+  useEffect(() => {
+    if (!plan?.id) return;
+    window.dispatchEvent(new CustomEvent('sw:plan-live-update', { detail: { plan } }));
+  }, [plan]);
+
   /*
    * Only the accounts this person actually has a role on.
    *
@@ -132,6 +142,38 @@ export default function ImplementationPage() {
     () => (plans || []).filter((p) => roleOnPlan(p, user)),
     [plans, user]
   );
+
+  // Open the first account the user actually owns. Previously the account chip
+  // showed Lakeview while the body still displayed a blank 0/36 draft, forcing
+  // an easy-to-miss second click before any useful information appeared.
+  useEffect(() => {
+    if (!myPlans.length) return;
+
+    const openTarget = (href) => {
+      const url = new URL(href || window.location.href, window.location.origin);
+      const requestedPlan = url.searchParams.get('plan');
+      const requestedView = url.searchParams.get('view');
+      const requestedStage = url.searchParams.get('stage');
+      const targetPlan = myPlans.find((item) => item.id === requestedPlan);
+
+      setPlan(targetPlan || myPlans[0]);
+      if (['overview', 'setup', 'tasks', 'meetings'].includes(requestedView)) {
+        setActiveView(requestedView);
+      }
+      setStageFilter(requestedStage || '');
+    };
+
+    if (!initialAccountLoaded.current) {
+      initialAccountLoaded.current = true;
+      openTarget(window.location.href);
+    }
+
+    // Handles a reminder clicked while the user is already on this route; in
+    // that case Next.js may preserve the mounted client component.
+    const onReminderTarget = (event) => openTarget(event.detail?.href);
+    window.addEventListener('sw:implementation-target', onReminderTarget);
+    return () => window.removeEventListener('sw:implementation-target', onReminderTarget);
+  }, [myPlans]);
 
   const setField = (k, v) => setPlan((p) => ({ ...p, [k]: v }));
 
@@ -192,7 +234,11 @@ export default function ImplementationPage() {
       const saved = await savePlan(owned);
       setPlan(saved);
       setMode(getMode());
-      flash(mode.mode === 'firestore' ? 'Plan saved to Firestore' : 'Plan saved locally');
+      toast.success('Implementation plan saved', {
+        description: saved._stored === 'firestore'
+          ? `${saved.companyName} is up to date and available to the implementation team.`
+          : `${saved.companyName} was saved in this browser.`,
+      });
     } finally {
       setSaving(false);
     }
@@ -230,11 +276,13 @@ export default function ImplementationPage() {
                 : 'Five gated meetings, 36 tasks — tracked in the product instead of a spreadsheet'
             }
           >
-            <Button variant="white" onClick={onExport}>Export plan</Button>
-            <Button variant="white" onClick={onExportHandover}>Handover pack</Button>
-            <Button onClick={onSave} disabled={saving}>
-              {saving ? <><Spinner /> Saving</> : 'Save plan'}
-            </Button>
+            {activeView === 'overview' && <Button variant="white" onClick={onExport}>Export plan</Button>}
+            {activeView === 'meetings' && <Button variant="white" onClick={onExportHandover}>Export handover</Button>}
+            {(activeView === 'setup' || activeView === 'tasks') && (
+              <Button onClick={onSave} disabled={saving}>
+                {saving ? <><Spinner /> Saving</> : activeView === 'setup' ? 'Save plan setup' : 'Save task updates'}
+              </Button>
+            )}
           </ContentHeader>
 
           <ContentBody padded={false}>
@@ -251,7 +299,7 @@ export default function ImplementationPage() {
                   return (
                     <button
                       key={p.id}
-                      onClick={() => { setPlan(p); flash(`Loaded ${p.companyName}`); }}
+                      onClick={() => { setPlan(p); setActiveView('overview'); flash(`Loaded ${p.companyName}`); }}
                       className={
                         'flex items-center gap-2 rounded-[5px] border px-3 h-[34px] transition-colors ' +
                         (active
@@ -271,7 +319,7 @@ export default function ImplementationPage() {
                   );
                 })}
                 <button
-                  onClick={() => { setPlan(blankPlan()); flash('Started a new plan'); }}
+                  onClick={() => { setPlan(blankPlan()); setActiveView('setup'); flash('Started a new plan'); }}
                   className="h-[34px] px-3 rounded-[5px] border border-dashed border-sw-darkborder
                              text-[12px] font-bold text-sw-font hover:border-sw-blue hover:text-sw-blue transition-colors"
                 >
@@ -280,7 +328,24 @@ export default function ImplementationPage() {
               </div>
             )}
 
-            <div className="u_p-20 space-y-5">
+            <div className="u_route-tabs" role="tablist" aria-label="Implementation workspace">
+              {[
+                { id: 'overview', label: 'Overview' },
+                { id: 'setup', label: 'Plan setup' },
+                { id: 'tasks', label: `Tasks (${stats.done}/${stats.total})` },
+                { id: 'meetings', label: `Meetings (${mStats.count})` },
+              ].map((view) => (
+                <button key={view.id} type="button" role="tab"
+                  aria-selected={activeView === view.id}
+                  onClick={() => setActiveView(view.id)}
+                  className={activeView === view.id ? 'u_route-tabs-active' : ''}>
+                  {view.label}
+                </button>
+              ))}
+            </div>
+
+            <div key={activeView} className="u_p-20 space-y-5 u_view-enter">
+              {activeView === 'overview' && <>
               <Alert tone={stats.worstSlip > 0 ? 'warn' : 'info'}>
                 <span className="font-black">{stats.worstSlip > 0 ? '⚠' : 'ⓘ'}</span>
                 <div>
@@ -304,6 +369,44 @@ export default function ImplementationPage() {
                 <div className="u_col-3"><Stat value={mStats.count} label="Meetings held" /></div>
               </div>
 
+              {!plan.companyName ? (
+                <div className="u_empty-state">
+                  <div className="u_empty-state-icon">1</div>
+                  <h6>Set up your implementation plan</h6>
+                  <p>Add the client, dates and contacts first. The 36-task onboarding plan is already prepared.</p>
+                  <Button onClick={() => setActiveView('setup')}>Start plan setup</Button>
+                </div>
+              ) : (
+                <section className="u_content-form u_p-20">
+                  <div className="u_content-form-toolbar">
+                    <div>
+                      <h6>Onboarding stages</h6>
+                      <p className="text-[12px] mt-1">Open Tasks to update dates and completion, or Meetings to capture client decisions.</p>
+                    </div>
+                    <Button variant="white" onClick={() => setActiveView('tasks')}>Open all tasks</Button>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+                    {stats.byStage.map((stage, index) => (
+                      <button key={stage.id} type="button" onClick={() => { setStageFilter(stage.id); setActiveView('tasks'); }}
+                        className="u_stage-card">
+                        <span className="u_stage-card-number">{index + 1}</span>
+                        <span className="min-w-0">
+                          <b>{stage.name}</b>
+                          <small>{stage.done} of {stage.total} complete</small>
+                        </span>
+                        <span className="u_stage-card-progress"><i style={{ width: `${stage.total ? (stage.done / stage.total) * 100 : 0}%` }} /></span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Overdue stages first: the reason to open this page is usually
+                  to find out who is holding things up. */}
+              <AlertsPanel plan={plan} sentLog={sentLog} onSent={onAlertSent} />
+              </>}
+
+              {activeView === 'meetings' &&
               <section className="u_content-form u_p-20">
                 <h6>Meeting knowledge</h6>
                 <div className="flex items-end gap-3 flex-wrap">
@@ -334,12 +437,10 @@ export default function ImplementationPage() {
                   </p>
                 )}
               </section>
-
-              {/* Overdue stages first: the reason to open this page is usually
-                  to find out who is holding things up. */}
-              <AlertsPanel plan={plan} sentLog={sentLog} onSent={onAlertSent} />
+              }
 
               {/* ---------------------------------------------- plan header */}
+              {activeView === 'setup' && <>
               <section className="u_content-form u_p-20">
                 <h6>Plan details</h6>
                 {/* u_row + u_col-4 — three fields per row, the layout
@@ -448,9 +549,11 @@ export default function ImplementationPage() {
                   </table>
                 </div>
               </section>
+              </>}
             </div>
 
             {/* ---------------------------------------------------- tasks */}
+            {(activeView === 'tasks' || activeView === 'meetings') && <div className="u_view-enter">
             <FilterBar>
               <FilterSelect
                 value={stageFilter}
@@ -465,7 +568,9 @@ export default function ImplementationPage() {
                 <Button variant="link" onClick={() => setStageFilter('')}>Clear</Button>
               )}
               <span className="text-[12px] font-semibold text-sw-font ml-auto">
-                {stats.done} of {stats.total} tasks complete
+                {activeView === 'tasks'
+                  ? `${stats.done} of ${stats.total} tasks complete`
+                  : `${filteredMeetings.length} meeting${filteredMeetings.length === 1 ? '' : 's'}`}
               </span>
             </FilterBar>
 
@@ -489,7 +594,7 @@ export default function ImplementationPage() {
                   </div>
                 </div>
 
-                <div className="sw-table sw-table--nowrap sw-table--hover">
+                {activeView === 'tasks' && <div className="sw-table sw-table--nowrap sw-table--hover">
                   <table>
                     <thead>
                       <tr>
@@ -538,8 +643,9 @@ export default function ImplementationPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div>}
 
+                {activeView === 'meetings' &&
                 <MeetingLog
                   stageId={stage.id}
                   meetings={meetingsForStage(filteredMeetings, stage.id)}
@@ -549,8 +655,10 @@ export default function ImplementationPage() {
                   busy={savingMeeting}
                   canViewInternal={canViewInternal}
                 />
+                }
               </div>
             ))}
+            </div>}
 
           </ContentBody>
         </div>

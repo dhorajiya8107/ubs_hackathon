@@ -62,12 +62,12 @@ export function Logo({ size = 34 }) {
   return (
     <div className="flex items-center gap-2.5">
       <LogoMark size={size} />
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col items-start gap-1">
         <span className="font-extrabold text-sw-title text-[16px] leading-none tracking-[-0.015em]">
           Super Titians
         </span>
         <span
-          className="text-[9px] font-extrabold uppercase tracking-[0.1em] px-1.5 py-[3px] rounded-[3px]
+          className="text-[8px] leading-[10px] font-extrabold uppercase tracking-[0.12em] px-1.5 py-[2px] rounded-[3px]
                      text-sw-blue bg-[rgba(0,122,255,.08)] border border-[rgba(0,122,255,.22)]"
         >
           Impl. &amp; Support

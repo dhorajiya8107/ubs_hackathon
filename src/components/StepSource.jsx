@@ -2,14 +2,13 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { Button, Card, Alert, Tag } from './ui';
-import { FIXTURES, FIXTURE_NOTES } from '@/lib/fixtures';
 import { TYPES, SCHEMA } from '@/lib/schema';
 import { downloadTemplate, downloadSingleTemplate, templateFields, optionCount } from '@/lib/template';
 
-export default function StepSource({ onLoadFixture, onLoadFile, busy, selectedTypes = [], onToast, createdValues = {} }) {
+export default function StepSource({ onLoadFile, selectedTypes = [], onToast, createdValues = {} }) {
   const inputRef = useRef(null);
   const [drag, setDrag] = useState(false);
-  const [openNote, setOpenNote] = useState('legacy');
+  const [sourceMode, setSourceMode] = useState('upload');
 
   const handleFile = (file) => { if (file) onLoadFile(file); };
 
@@ -50,10 +49,27 @@ export default function StepSource({ onLoadFixture, onLoadFile, busy, selectedTy
         </div>
       </Alert>
 
+      <div>
+        <h3 className="text-[16px] leading-[18px] font-bold text-sw-title mb-3">How would you like to start?</h3>
+        <div className="u_choice-grid">
+          {[
+            { id: 'upload', title: 'Upload client file', text: 'Use the export or spreadsheet you already received.' },
+            { id: 'template', title: 'Download a template', text: 'Use a clean Superworks sheet when the client has no export.' },
+          ].map((choice, index) => (
+            <button key={choice.id} type="button" onClick={() => setSourceMode(choice.id)}
+              className={'u_choice-card ' + (sourceMode === choice.id ? 'u_choice-card-active' : '')}>
+              <span>{index + 1}</span>
+              <b>{choice.title}</b>
+              <small>{choice.text}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Template download — for clients who would rather fill our sheet than
           send their own export. Generated from the live schema, so it can never
           drift from what the importer actually accepts. */}
-      <Card className="p-5">
+      {sourceMode === 'template' && <Card className="p-5">
         <div className="flex items-start justify-between gap-5 flex-wrap">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
@@ -105,10 +121,10 @@ export default function StepSource({ onLoadFixture, onLoadFile, busy, selectedTy
             </Button>
           ))}
         </div>
-      </Card>
+      </Card>}
 
       <div className="u_row">
-        <div className="u_col-6">
+        {sourceMode === 'upload' && <div className="u_col-12">
         <Card className="p-6">
           <h3 className="text-base mb-1">Upload a client file</h3>
           <p className="text-xs mb-4">Nothing is committed until you have reviewed the mapping.</p>
@@ -138,43 +154,8 @@ export default function StepSource({ onLoadFixture, onLoadFile, busy, selectedTy
             onChange={(e) => handleFile(e.target.files?.[0])}
           />
         </Card>
-        </div>
+        </div>}
 
-        <div className="u_col-6">
-        <Card className="p-6">
-          <h3 className="text-base mb-1">Or try a sample export</h3>
-          <p className="text-xs mb-4">Dummy data with planted defects — no real customer data.</p>
-
-          <div className="space-y-2">
-            {FIXTURES.map((f) => (
-              <div key={f.id} className="border border-sw-border rounded-lg overflow-hidden">
-                <div className="flex items-center gap-3 px-4 py-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-sw-title text-sm">{f.label}</div>
-                    <div className="text-xs truncate">{f.note}</div>
-                  </div>
-                  <button
-                    onClick={() => setOpenNote(openNote === f.id ? null : f.id)}
-                    className="text-xs font-bold text-sw-blue hover:underline"
-                  >
-                    {openNote === f.id ? 'hide' : 'what’s in it'}
-                  </button>
-                  <Button size="filter" disabled={busy} onClick={() => onLoadFixture(f)}>
-                    Load
-                  </Button>
-                </div>
-                {openNote === f.id && (
-                  <ul className="bg-sw-bg border-t border-sw-border px-4 py-3 text-xs space-y-1 list-disc list-inside">
-                    {(FIXTURE_NOTES[f.id] || []).map((n) => (
-                      <li key={n}>{n}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
-        </Card>
-        </div>
       </div>
     </div>
   );

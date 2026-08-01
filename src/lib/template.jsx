@@ -69,6 +69,18 @@ const SAMPLE = {
   isDefaultPolicy: 'YES',
   timezone: 'Asia/Kolkata',
   policyAutomation: '',
+  countryName: 'India',
+  bankName: 'HDFC Bank',
+  accountHolderName: 'Priya S Nair',
+  bankBranch: 'Prahlad Nagar',
+  accountNumber: '50100123456789',
+  accountType: 'Savings',
+  ifscCode: 'HDFC0001234',
+  ibanCode: '',
+  swiftCode: 'HDFCINBBXXX',
+  bankCode: 'HDFC',
+  branchCode: '001234',
+  attachment: '',
   prevSalary: '1150000',
   incrementPer: '8.7',
   newSalary: '1250000',
@@ -176,6 +188,15 @@ export function buildTemplateWorkbook(
   const listSheet = XLSX.utils.aoa_to_sheet(listRows);
   listSheet['!cols'] = selectFields.map((d) => ({ wch: Math.min(Math.max(d.label.length + 2, 14), 30) }));
   XLSX.utils.book_append_sheet(wb, listSheet, LISTS_SHEET);
+
+  // Preserve the reference-sheet contract used by the real Bank Details file.
+  selectFields
+    .filter((d) => d.referenceSheet)
+    .forEach((d) => {
+      const reference = XLSX.utils.aoa_to_sheet([[d.label], ...d.selectValues.map((v) => [v])]);
+      reference['!cols'] = [{ wch: Math.min(Math.max(d.label.length + 8, 20), 38) }];
+      XLSX.utils.book_append_sheet(wb, reference, d.referenceSheet);
+    });
 
   // Map each Import column to the Lists range that feeds its dropdown.
   const validations = selectFields.map((d) => {

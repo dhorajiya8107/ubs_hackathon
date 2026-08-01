@@ -14,21 +14,18 @@ export default function StepImport({ order, status, result, elapsed, mode, onRes
   return (
     <div className="u_p-20 space-y-5">
       {done ? (
-        <Alert tone="ok">
-          <span className="font-black">✓</span>
+        <div className="u_import-success">
+          <div className="u_import-success-mark">✓</div>
           <div>
-            <b>Import complete in {elapsed}s.</b> One file replaced{' '}
-            <b>{order.length} separate template-bound uploads</b>, run in dependency order.
-            {mode.mode === 'local' && (
-              <> Saved locally — Firestore was unavailable ({mode.reason}).</>
-            )}
-            {mode.mode === 'firestore' && <> Written to Firestore project <b>{mode.project}</b>.</>}
+            <h3>Employee data imported successfully</h3>
+            <p>{result.rows} row{result.rows === 1 ? '' : 's'} completed across {order.length} data area{order.length === 1 ? '' : 's'} in {elapsed}s.</p>
+            {mode.mode === 'local' && <small>Saved in this browser because the shared data service is unavailable.</small>}
           </div>
-        </Alert>
+        </div>
       ) : (
         <Alert tone="info">
           <span className="font-black">ⓘ</span>
-          <div>Dispatching in dependency order — dependents wait for the employee records they key on.</div>
+          <div>Importing employee records first, then attaching each dependent data area automatically.</div>
         </Alert>
       )}
 
@@ -56,11 +53,10 @@ export default function StepImport({ order, status, result, elapsed, mode, onRes
               </span>
               <div className="flex-1 min-w-0">
                 <span className="font-bold text-sw-title text-sm">{TYPES[t].label}</span>
-                <span className="text-xs">
-                  {' '}· type {t} · {TYPES[t].template}
+                <span className="block text-xs mt-0.5">
                   {TYPES[t].deps.length
-                    ? ` · needs ${TYPES[t].deps.map((d) => TYPES[d].label).join(', ')}`
-                    : ' · no dependencies'}
+                    ? `Runs after ${TYPES[t].deps.map((d) => TYPES[d].label).join(', ')}`
+                    : 'Creates the employee records used by the next steps'}
                 </span>
               </div>
               <Tag tone={st === 'done' ? 'done' : st === 'run' ? 'partial' : 'none'}>

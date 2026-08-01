@@ -111,8 +111,16 @@ export function buildNotifications(plans = [], meetings = [], user = null) {
       if (role !== 'owner' && a.severity.id !== 'escalate') return;
 
       const arrived = a.severity.id === SEVERITY.dueToday.id;
+      // A reminder is materially different when its open task set changes,
+      // even if it is still the same stage and the same number of days late.
+      // Including that state prevents a previously-read "9 open" reminder
+      // from hiding the updated "6 open" reminder after tasks are completed.
+      const pendingKey = a.pending
+        .map((task) => `${task.name}:${task.expectedDate || ''}`)
+        .sort()
+        .join('|');
       out.push({
-        id: `plan:${plan.id || 'draft'}:${a.stageId}:${a.severity.id}:${a.daysLate}`,
+        id: `plan:${plan.id || 'draft'}:${a.stageId}:${a.severity.id}:${a.daysLate}:${pendingKey}`,
         kind: 'stage',
         tone: TONE_BY_SEVERITY[a.severity.id] || 'info',
         severity: a.severity.id,
@@ -132,7 +140,7 @@ export function buildNotifications(plans = [], meetings = [], user = null) {
         meta: a.severity.id === 'escalate'
           ? `${a.side?.label || 'Nobody assigned'} · supervisor and POC are now copied in`
           : (a.side?.label || null),
-        href: '/implementation',
+        href: `/implementation?plan=${encodeURIComponent(plan.id || '')}&view=tasks&stage=${encodeURIComponent(a.stageId)}`,
       });
     });
   });
@@ -160,7 +168,7 @@ export function buildNotifications(plans = [], meetings = [], user = null) {
         title: late === 0 ? `Action due today: ${a.what}` : `Action ${late} day${late === 1 ? '' : 's'} overdue: ${a.what}`,
         body: `${a.owner ? `${a.owner} — ` : ''}from ${stageName(m.stageId)}, due ${fmt(a.dueDate)}.`,
         meta: m.companyName || null,
-        href: '/implementation',
+        href: `/implementation?plan=${encodeURIComponent(m.planId || '')}&view=meetings&stage=${encodeURIComponent(m.stageId || '')}`,
         company: m.companyName || '',
       });
     });

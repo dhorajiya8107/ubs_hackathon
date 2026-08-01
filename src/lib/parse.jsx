@@ -84,10 +84,25 @@ export function parseWorkbook(buffer, fileName = '') {
   const wb = XLSX.read(buffer, { type: 'array', cellDates: false, raw: true });
 
   const sheetNames = wb.SheetNames;
-  const sheet = wb.Sheets[sheetNames[0]];
+  const referenceData = {};
+  ['imp_countryname', 'imp_bankname'].forEach((name) => {
+    const actualName = sheetNames.find((sheetName) => sheetName.toLowerCase() === name);
+    if (!actualName) return;
+    const values = XLSX.utils
+      .sheet_to_json(wb.Sheets[actualName], { header: 1, blankrows: false, defval: '' })
+      .flat()
+      .map((value) => String(value ?? '').trim())
+      .filter((value) => value && !/^(country|country name|bank|bank name)$/i.test(value));
+    referenceData[name] = [...new Set(values)];
+  });
+  // Superworks templates call the primary worksheet "Data"; generated unified
+  // templates call it "Import". Prefer either over a reference sheet that may
+  // happen to be stored first in the workbook.
+  const dataSheetName = sheetNames.find((name) => /^(data|import)$/i.test(name)) || sheetNames[0];
+  const sheet = wb.Sheets[dataSheetName];
   let grid = XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false, defval: '' });
 
-  if (!grid.length) return { format, fileName, headers: [], rows: [], sheetNames };
+  if (!grid.length) return { format, fileName, headers: [], rows: [], sheetNames, referenceData };
 
   const headerIndex = findHeaderRow(grid);
   const headerRow = grid[headerIndex].map((h) => String(h ?? '').trim());
@@ -105,7 +120,7 @@ export function parseWorkbook(buffer, fileName = '') {
 
   rows = stripJunkRows(rows);
 
-  return { format, fileName, headers, rows, sheetNames };
+  return { format, fileName, headers, rows, sheetNames, referenceData };
 }
 
 export function parseCsvText(text) {

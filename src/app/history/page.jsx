@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, Tag, Alert, Stat, Spinner } from '@/components/ui';
+import { Button, Card, Tag, Alert, Stat, Spinner, EmptyState } from '@/components/ui';
 import { TopBar, SideNav, ContentHeader, ContentBody } from '@/components/Shell';
 import { listRuns, listEmployees, getMode, clearLocal } from '@/lib/db';
 import { TYPES } from '@/lib/schema';
@@ -75,13 +75,9 @@ export default function HistoryPage() {
               </div>
 
               {!runs.length ? (
-                <Card className="px-6 py-12 text-center">
-                  <div className="font-bold text-sw-title mb-1">No imports yet</div>
-                  <p className="text-sm mb-4">Run an import and it will appear here.</p>
-                  <Link href="/">
-                    <Button>Start an import</Button>
-                  </Link>
-                </Card>
+                <EmptyState icon="file" title="No imports yet"
+                  description="Your import audit trail will appear here after the first file is committed."
+                  action={<Link href="/"><Button>Start first import</Button></Link>} />
               ) : (
                 <Card className="overflow-hidden">
                   <div className="sw-table sw-table--nowrap sw-table--hover">
@@ -137,8 +133,13 @@ function RunRow({ run, open, onToggle }) {
     <>
       <tr className="border-b border-sw-border hover:bg-sw-row">
         <td>
-          <div className="font-bold text-sw-title text-sm">{run.fileName}</div>
-          <div className="text-xs">{when}</div>
+          <div className="flex items-center gap-2.5">
+            <span className="u_file-icon" aria-hidden>↗</span>
+            <span className="min-w-0">
+              <span className="block font-bold text-sw-title text-sm truncate max-w-[260px]">{run.fileName}</span>
+              <span className="block text-xs">{when}</span>
+            </span>
+          </div>
         </td>
         <td>
           <Tag tone={run.source === 'Unknown' ? 'warn' : 'info'}>{run.source}</Tag>

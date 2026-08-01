@@ -22,6 +22,7 @@ export default function StepMapping({ file, detection, mapping, onChange, onBack
 
   const [search, setSearch] = useState('');
   const [band, setBand] = useState('');
+  const [showAllMapped, setShowAllMapped] = useState(false);
 
   // riskiest first — the user reads until they hit the safe ones, then stops
   const ordered = useMemo(
@@ -36,6 +37,9 @@ export default function StepMapping({ file, detection, mapping, onChange, onBack
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return ordered.filter((m) => {
+      if (!showAllMapped && !q && !band && !m.ignored && confidenceBand(m.confidence) === 'auto') {
+        return false;
+      }
       if (band) {
         const b = m.ignored ? 'ignored' : confidenceBand(m.confidence);
         if (b !== band) return false;
@@ -47,7 +51,7 @@ export default function StepMapping({ file, detection, mapping, onChange, onBack
         (m.samples || []).join(' ').toLowerCase().includes(q)
       );
     });
-  }, [ordered, search, band]);
+  }, [ordered, search, band, showAllMapped]);
 
   const options = useMemo(() => {
     const out = [];
@@ -145,7 +149,18 @@ export default function StepMapping({ file, detection, mapping, onChange, onBack
               Clear
             </Button>
           )}
-          <FilterCount shown={visible.length} total={mapping.length} noun="columns" />
+          {!search && !band && stats.auto > 0 && (
+            <Button variant="white" onClick={() => setShowAllMapped((value) => !value)}>
+              {showAllMapped ? 'Hide confirmed mappings' : `Show ${stats.auto} confirmed mappings`}
+            </Button>
+          )}
+          {!search && !band && !showAllMapped ? (
+            <span className="text-[12px] font-semibold text-sw-font ml-auto">
+              {visible.length} column{visible.length === 1 ? '' : 's'} need attention
+            </span>
+          ) : (
+            <FilterCount shown={visible.length} total={mapping.length} noun="columns" />
+          )}
         </FilterBar>
 
         <div className="sw-table sw-table--hover sw-table--sticky-first">
@@ -225,8 +240,14 @@ export default function StepMapping({ file, detection, mapping, onChange, onBack
           </table>
           {!visible.length && (
             <div className="px-5 py-12 text-center">
-              <div className="font-bold text-sw-title text-[14px] mb-1">No columns match</div>
-              <p className="text-[12px]">Try a different search, or clear the filter.</p>
+              <div className="font-bold text-sw-title text-[14px] mb-1">
+                {!search && !band ? 'Everything is confidently mapped' : 'No columns match'}
+              </div>
+              <p className="text-[12px]">
+                {!search && !band
+                  ? 'You can continue to validation, or show confirmed mappings for a full review.'
+                  : 'Try a different search, or clear the filter.'}
+              </p>
             </div>
           )}
         </div>

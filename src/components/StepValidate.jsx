@@ -19,6 +19,7 @@ export default function StepValidate({
 }) {
   const [showTable, setShowTable] = useState(false);
   const [showDupes, setShowDupes] = useState(false);
+  const [visibleProblems, setVisibleProblems] = useState(5);
   const fields = useMemo(() => unionFields(selectedTypes), [selectedTypes]);
   const blocking = groups.length;
   const bad = records.filter((r) => r.__errors.length).length;
@@ -132,7 +133,7 @@ export default function StepValidate({
       )}
 
       <div className="space-y-3">
-        {groups.map((g) => (
+        {groups.slice(0, visibleProblems).map((g) => (
           <ErrorGroup
             key={g.key}
             group={g}
@@ -143,6 +144,13 @@ export default function StepValidate({
             onEditCell={onEditCell}
           />
         ))}
+        {groups.length > visibleProblems && (
+          <div className="text-center pt-1">
+            <Button variant="white" onClick={() => setVisibleProblems((count) => count + 5)}>
+              Show 5 more problems · {groups.length - visibleProblems} remaining
+            </Button>
+          </div>
+        )}
       </div>
 
       <Card className="overflow-hidden">
@@ -206,7 +214,7 @@ export default function StepValidate({
         )}
       </Card>
 
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="u_sticky-actions">
         <Button variant="white" onClick={onBack}>← Back to mapping</Button>
         <Button onClick={onImport} disabled={blocking > 0 || willImport === 0}>
           Import {willImport} row{willImport === 1 ? '' : 's'} →
@@ -356,13 +364,13 @@ function ErrorGroup({ group, fields, onFix, createdValues = {}, records = [], on
                   Set for all rows
                 </Button>
               )}
-              <Button size="filter" onClick={() => setConfirmDrop(true)}>
+              <Button size="filter" variant="red" onClick={() => setConfirmDrop(true)}>
                 Drop these rows
               </Button>
             </>
           )}
           {(group.kind === 'date' || group.kind === 'format') && (
-            <Button size="filter" onClick={() => setConfirmDrop(true)}>
+            <Button size="filter" variant="red" onClick={() => setConfirmDrop(true)}>
               Drop these rows
             </Button>
           )}

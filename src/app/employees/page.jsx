@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, Tag, Spinner, Stat } from '@/components/ui';
+import { Button, Tag, Spinner, Stat, EmptyState } from '@/components/ui';
 import {
   TopBar, SideNav, ContentHeader, ContentBody,
   FilterBar, FilterSearch, FilterSelect, FilterCount,
@@ -72,11 +72,9 @@ export default function EmployeesPage() {
               <div className="p-5 flex items-center gap-3 text-sm"><Spinner /> Loading…</div>
             ) : !rows.length ? (
               <div className="p-5">
-                <Card className="px-6 py-12 text-center">
-                  <div className="font-bold text-sw-title mb-1">No employees yet</div>
-                  <p className="text-sm mb-4">Run an import and the records will appear here.</p>
-                  <Link href="/"><Button>Start an import</Button></Link>
-                </Card>
+                <EmptyState icon="people" title="No employees yet"
+                  description="Import your first employee file and every committed record will appear here."
+                  action={<Link href="/"><Button>Start first import</Button></Link>} />
               </div>
             ) : (
               <>
@@ -119,7 +117,16 @@ export default function EmployeesPage() {
                         {visible.map((r) => (
                           <tr key={r.id}>
                             <td className="font-bold text-sw-title">{r.employeeId || '—'}</td>
-                            <td>{[r.firstName, r.middleName, r.lastName].filter(Boolean).join(' ') || '—'}</td>
+                            <td>
+                              <div className="flex items-center gap-2.5">
+                                <span className="u_employee-avatar">
+                                  {(r.firstName?.[0] || '') + (r.lastName?.[0] || '') || 'E'}
+                                </span>
+                                <span className="font-semibold text-sw-title">
+                                  {[r.firstName, r.middleName, r.lastName].filter(Boolean).join(' ') || '—'}
+                                </span>
+                              </div>
+                            </td>
                             <td>{r.email || '—'}</td>
                             <td>{r.department || '—'}</td>
                             <td>{r.jobTitle || '—'}</td>

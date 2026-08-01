@@ -9,10 +9,10 @@ import StepMapping from '@/components/StepMapping';
 import StepValidate from '@/components/StepValidate';
 import StepImport from '@/components/StepImport';
 
-import { parseWorkbook, parseCsvText } from '@/lib/parse';
+import { parseWorkbook } from '@/lib/parse';
 import { buildMapping, applyOverride, activeTypes } from '@/lib/mapping';
 import { buildRecords, groupErrors, splitByType } from '@/lib/validate';
-import { dispatchOrder, TYPES, applyRemoteSchema } from '@/lib/schema';
+import { dispatchOrder, TYPES, applyRemoteSchema, setSelectValuesLocal } from '@/lib/schema';
 import { BUILT_IN_PROFILES, profileFromMapping } from '@/lib/profiles';
 import { matchBatch } from '@/lib/identity';
 import {
@@ -150,24 +150,14 @@ export default function Page() {
     setStep(3);
   }, [allProfiles, chosenTypes]);
 
-  const onLoadFixture = useCallback((fx) => {
-    setBusy(true);
-    try {
-      const parsed = parseCsvText(fx.csv);
-      ingest({ ...parsed, fileName: fx.fileName });
-    } catch (err) {
-      setError(`Could not read the sample: ${err.message}`);
-    } finally {
-      setBusy(false);
-    }
-  }, [ingest]);
-
   const onLoadFile = useCallback(async (f) => {
     setBusy(true);
     setError(null);
     try {
       const buf = await f.arrayBuffer();
       const parsed = parseWorkbook(buf, f.name);
+      setSelectValuesLocal('countryName', parsed.referenceData?.imp_countryname);
+      setSelectValuesLocal('bankName', parsed.referenceData?.imp_bankname);
       ingest({ ...parsed, fileName: f.name });
     } catch (err) {
       setError(`Could not read that file: ${err.message}`);
@@ -429,9 +419,7 @@ export default function Page() {
 
               {step === 2 && (
                 <StepSource
-                  onLoadFixture={onLoadFixture}
                   onLoadFile={onLoadFile}
-                  busy={busy}
                   selectedTypes={chosenTypes}
                   onToast={flash}
                   createdValues={createdValues}

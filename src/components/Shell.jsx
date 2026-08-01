@@ -23,7 +23,7 @@ const STEPS = [
 
 export function TopBar() {
   return (
-    <header className="bg-white border-b border-sw-border flex-shrink-0">
+    <header className="sw-topbar bg-white border-b border-sw-border flex-shrink-0">
       <div className="px-5 h-[61px] flex items-center gap-4">
         <Logo />
         <div className="flex-1" />
@@ -77,12 +77,25 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
     import: true,
     records: true,
     onboarding: true,
+    payrollGuide: true,
+    support: true,
   }));
   const toggle = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
   return (
     <nav className="sw-sidebar">
       <ul className="u_sidemenu">
+        <MenuGroup
+          name="Onboarding"
+          active={pathname === '/implementation'}
+          open={open.onboarding}
+          onToggle={() => toggle('onboarding')}
+        >
+          <li className={pathname === '/implementation' ? 'u_sidemenu-item-list-active' : ''}>
+            <Link href="/implementation" className="block">Implementation plan</Link>
+          </li>
+        </MenuGroup>
+
         <MenuGroup
           name="Import"
           active={onImportRoute}
@@ -138,13 +151,24 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
         </MenuGroup>
 
         <MenuGroup
-          name="Onboarding"
-          active={pathname === '/implementation'}
-          open={open.onboarding}
-          onToggle={() => toggle('onboarding')}
+          name="HRMS Payroll Guide"
+          active={pathname === '/hrms-payroll-guide'}
+          open={open.payrollGuide}
+          onToggle={() => toggle('payrollGuide')}
         >
-          <li className={pathname === '/implementation' ? 'u_sidemenu-item-list-active' : ''}>
-            <Link href="/implementation" className="block">Implementation plan</Link>
+          <li className={pathname === '/hrms-payroll-guide' ? 'u_sidemenu-item-list-active' : ''}>
+            <Link href="/hrms-payroll-guide" className="block">Open guide</Link>
+          </li>
+        </MenuGroup>
+
+        <MenuGroup
+          name="Support"
+          active={pathname === '/support-sync'}
+          open={open.support}
+          onToggle={() => toggle('support')}
+        >
+          <li className={pathname === '/support-sync' ? 'u_sidemenu-item-list-active' : ''}>
+            <Link href="/support-sync" className="block">SupportSync 360</Link>
           </li>
         </MenuGroup>
       </ul>

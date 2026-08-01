@@ -22,6 +22,7 @@ import { toast } from '@/components/ui';
  */
 
 const TOAST_ID = 'sw-reminders';
+const ANNOUNCED_KEY = 'sw.notifications.announced';
 
 /* Which side the next move sits with. "3 days late" is not actionable on its
    own — chasing the client and finishing our own configuration are different
@@ -46,6 +47,7 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const panelRef = useRef(null);
   const announced = useRef(null);
+  const liveEditPending = useRef(false);
 
   // localStorage is an external store; subscribing to it beats syncing it into
   // state inside an effect, which would cascade a render on every mount.
@@ -55,6 +57,25 @@ export default function NotificationBell() {
     const a = subscribePlans((rows) => setPlans(rows || []));
     const b = subscribeMeetings((rows) => setMeetings(rows || []));
     return () => { a?.(); b?.(); };
+  }, []);
+
+  // The implementation editor keeps changes locally until Save is pressed.
+  // Listen for that live draft so the bell never shows yesterday's task count
+  // while the user is looking at the updated plan on the same screen.
+  useEffect(() => {
+    const onPlanUpdate = (event) => {
+      const next = event.detail?.plan;
+      if (!next?.id) return;
+      liveEditPending.current = true;
+      setPlans((current) => {
+        const found = current.some((item) => item.id === next.id);
+        return found
+          ? current.map((item) => (item.id === next.id ? next : item))
+          : [...current, next];
+      });
+    };
+    window.addEventListener('sw:plan-live-update', onPlanUpdate);
+    return () => window.removeEventListener('sw:plan-live-update', onPlanUpdate);
   }, []);
 
   // Scoped to whoever is signed in — otherwise every account sees the same feed.
@@ -68,9 +89,29 @@ export default function NotificationBell() {
   // thing on top of each other.
   useEffect(() => {
     if (open) { toast.dismiss(TOAST_ID); return; }
-    // re-arm on account switch, or signing in as someone else stays silent
-    if (announced.current === user?.id || !unread.length) return;
-    announced.current = user?.id;
+    if (!user?.id || !unread.length) return;
+
+    // TopBar is rendered by each route, so this component unmounts and mounts
+    // again during navigation. A ref only survives one mount and therefore
+    // replayed the same toast on every section. Persist the exact unread set for
+    // this browser session: navigation stays quiet, while a genuinely new or
+    // escalated reminder (whose id changes) is announced once.
+    const signature = unread.map((item) => item.id).sort().join('|');
+    const announcement = `${user.id}:${signature}`;
+    // Task editing already has visible feedback in the table. Refresh the bell
+    // silently instead of throwing a toast after every date or checkbox edit.
+    if (liveEditPending.current) {
+      liveEditPending.current = false;
+      announced.current = announcement;
+      try { window.sessionStorage.setItem(ANNOUNCED_KEY, announcement); } catch {}
+      return;
+    }
+    let previous = null;
+    try { previous = window.sessionStorage.getItem(ANNOUNCED_KEY); } catch {}
+    if (announced.current === announcement || previous === announcement) return;
+    announced.current = announcement;
+    try { window.sessionStorage.setItem(ANNOUNCED_KEY, announcement); } catch {}
+
     const worst = unread[0];
     const rest = unread.length - 1;
     const level = worst.tone === 'error' ? 'error' : worst.tone === 'warn' ? 'warning' : 'info';
@@ -117,7 +158,7 @@ export default function NotificationBell() {
         </svg>
         {unread.length > 0 && (
           <span
-            className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full
+            className="u_notification-badge absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full
                        bg-sw-red text-white text-[10px] leading-[17px] font-extrabold text-center"
           >
             {unread.length > 9 ? '9+' : unread.length}
@@ -160,7 +201,15 @@ export default function NotificationBell() {
                 <Link
                   key={n.id}
                   href={n.href}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    markRead(user?.id, [n.id]);
+                    setOpen(false);
+                    if (n.href.startsWith('/implementation')) {
+                      window.dispatchEvent(new CustomEvent('sw:implementation-target', {
+                        detail: { href: n.href },
+                      }));
+                    }
+                  }}
                   className={
                     'flex gap-3 px-4 py-3 border-b border-sw-border last:border-b-0 ' +
                     'hover:bg-sw-row transition-colors ' + (isUnread ? 'bg-white' : 'opacity-65')

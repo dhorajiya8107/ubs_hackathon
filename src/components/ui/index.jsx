@@ -7,6 +7,7 @@
  */
 export { Button, buttonVariants } from './button';
 export { Card } from './card';
+export { EmptyState } from './empty-state';
 export { Tag } from './badge';
 export { Alert } from './alert';
 export { Stat, Confidence } from './stat';

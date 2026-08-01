@@ -2,6 +2,7 @@
  * Superworks target schema — transcribed from the real import templates.
  *
  *   Import Employee       64 columns   type 22   addEmployee
+ *   Import Bank Details   16 columns   type 24   importBankDetails
  *   Import Compensation   25 columns   type 30   importCompensation
  *   Import Statutory      11 columns   type 38   importStatutory
  *
@@ -12,6 +13,7 @@
 
 export const TYPES = {
   22: { code: 22, slug: 'employee',     name: 'Import Employee',     label: 'Employee',     template: 'addEmployee',        deps: [] },
+  24: { code: 24, slug: 'bank-details', name: 'Import Bank Details', label: 'Bank Details', template: 'importBankDetails',  deps: [22] },
   30: { code: 30, slug: 'compensation', name: 'Import Compensation', label: 'Compensation', template: 'importCompensation', deps: [22] },
   38: { code: 38, slug: 'statutory',    name: 'Import Statutory',    label: 'Statutory',    template: 'importStatutory',    deps: [22] },
 };
@@ -50,6 +52,20 @@ export const MASTERS = {
  */
 const TRUE_FALSE = ['True', 'False'];
 const YES_NO = ['YES', 'NO'];
+
+// The bank template ships these as the imp_countryname reference sheet.
+const BANK_COUNTRIES = [
+  'India', 'United Arab Emirates', 'Saudi Arabia', 'United States',
+  'United Kingdom', 'Canada', 'Australia', 'Singapore',
+];
+
+// Starter values for imp_bankname. Organisation-specific values loaded from
+// Firestore are merged into this list by the existing master-data pipeline.
+const SUPPORTED_BANKS = [
+  'Axis Bank', 'Bank of Baroda', 'Canara Bank', 'HDFC Bank', 'ICICI Bank',
+  'IDBI Bank', 'IndusInd Bank', 'Kotak Mahindra Bank', 'Punjab National Bank',
+  'State Bank of India', 'Union Bank of India', 'Yes Bank',
+];
 
 export const SCHEMA = {
   /* ------------------------------------------ Import Employee · 64 columns */
@@ -119,6 +135,26 @@ export const SCHEMA = {
     { field: 'customDropdown',   label: 'Dropdown field',      type: 'String', custom: true },
     { field: 'customToggle',     label: 'Toggle field',        type: 'Select', selectValues: TRUE_FALSE, custom: true },
     { field: 'customContact',    label: 'Contact field',       type: 'Phone',  custom: true },
+  ],
+
+  /* -------------------------------------- Import Bank Details · 16 columns */
+  24: [
+    { field: 'employeeId',        label: 'Employee ID',         type: 'String', isRequired: true },
+    { field: 'firstName',         label: 'First Name',          type: 'String' },
+    { field: 'lastName',          label: 'Last Name',           type: 'String' },
+    { field: 'countryName',       label: 'Country Name',        type: 'Select', selectValues: BANK_COUNTRIES, referenceSheet: 'imp_countryname', isRequired: true },
+    { field: 'bankName',          label: 'Bank Name',           type: 'Select', selectValues: SUPPORTED_BANKS, referenceSheet: 'imp_bankname', isRequired: true },
+    { field: 'accountHolderName', label: 'Account Holder Name', type: 'String', isRequired: true },
+    { field: 'bankBranch',        label: 'Bank Branch',         type: 'String', isRequired: true },
+    { field: 'accountNumber',     label: 'Account Number',      type: 'String', isRequired: true },
+    { field: 'accountType',       label: 'Account Type',        type: 'String' },
+    { field: 'ifscCode',          label: 'IFSC Code',           type: 'String' },
+    { field: 'ibanCode',          label: 'IBAN Code',           type: 'String' },
+    { field: 'swiftCode',         label: 'Swift Code',          type: 'String' },
+    { field: 'active',            label: 'Active',              type: 'Select', selectValues: TRUE_FALSE, isRequired: true },
+    { field: 'bankCode',          label: 'Bank Code',           type: 'String' },
+    { field: 'branchCode',        label: 'Branch Code',         type: 'String' },
+    { field: 'attachment',        label: 'Attachment',          type: 'String' },
   ],
 
   /* -------------------------------------- Import Compensation · 25 columns */
@@ -236,6 +272,20 @@ export function addSelectValueLocal(field, value) {
       if (d.field !== field || !Array.isArray(d.selectValues)) return;
       if (d.selectValues.some((v) => String(v).toLowerCase() === String(value).toLowerCase())) return;
       d.selectValues.push(value);
+      touched = true;
+    });
+  });
+  return touched;
+}
+
+/** Replace a dropdown from an authoritative reference sheet in an uploaded file. */
+export function setSelectValuesLocal(field, values) {
+  if (!Array.isArray(values) || !values.length) return false;
+  let touched = false;
+  Object.values(SCHEMA).forEach((defs) => {
+    defs.forEach((d) => {
+      if (d.field !== field || !Array.isArray(d.selectValues)) return;
+      d.selectValues.splice(0, d.selectValues.length, ...values);
       touched = true;
     });
   });

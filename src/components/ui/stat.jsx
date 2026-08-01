@@ -11,9 +11,12 @@ const tones = {
 /** Count tile — mirrors the dashboard card density. */
 export function Stat({ value, label, tone = 'title' }) {
   return (
-    <Card className="px-5 py-4">
-      <div className={cn('text-[26px] leading-[30px] font-bold', tones[tone])}>{value}</div>
-      <div className="text-[12px] leading-[14px] font-semibold text-sw-font mt-1">{label}</div>
+    <Card className={cn('u_stat-card px-5 py-4', `u_stat-card--${tone}`)}>
+      <span className="u_stat-card-glow" aria-hidden />
+      <div className="relative">
+        <div className={cn('text-[26px] leading-[30px] font-bold', tones[tone])}>{value}</div>
+        <div className="text-[12px] leading-[14px] font-semibold text-sw-font mt-1">{label}</div>
+      </div>
     </Card>
   );
 }

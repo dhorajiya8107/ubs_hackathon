@@ -7,6 +7,7 @@ import { subscribePlans } from '@/lib/db';
 import { useSession, signOut, workloadFor } from '@/lib/auth';
 import { planStats } from '@/lib/implementation';
 import { Tag } from '@/components/ui';
+import { useUserTheme } from '@/lib/theme';
 
 /**
  * Who is signed in, and what they are carrying.
@@ -24,6 +25,7 @@ export default function UserMenu() {
   const [plans, setPlans] = useState([]);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const { theme, setTheme } = useUserTheme(user?.id);
 
   useEffect(() => {
     const unsub = subscribePlans((rows) => setPlans(rows || []));
@@ -110,6 +112,25 @@ export default function UserMenu() {
             <span className="text-[13px] font-extrabold text-sw-title">
               {work.companies} {work.companies === 1 ? 'company' : 'companies'}
             </span>
+          </div>
+
+          <div className="px-4 py-3 border-b border-sw-border flex items-center justify-between gap-4">
+            <div>
+              <span className="block text-[12px] font-bold text-sw-title">Appearance</span>
+              <span className="block text-[10px] text-sw-font mt-0.5">Saved for {user.name}</span>
+            </div>
+            <div className="u_theme-switch" role="group" aria-label="Color theme">
+              <button type="button" aria-pressed={theme === 'light'}
+                className={theme === 'light' ? 'is-active' : ''}
+                onClick={() => setTheme('light')} title="Use light mode">
+                <span aria-hidden>☀</span> Light
+              </button>
+              <button type="button" aria-pressed={theme === 'dark'}
+                className={theme === 'dark' ? 'is-active' : ''}
+                onClick={() => setTheme('dark')} title="Use dark mode">
+                <span aria-hidden>☾</span> Dark
+              </button>
+            </div>
           </div>
 
           <div className="overflow-y-auto">
