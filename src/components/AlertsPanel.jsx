@@ -50,7 +50,7 @@ export default function AlertsPanel({ plan, onSent, sentLog = [] }) {
   const escalated = alerts.filter((a) => a.severity.id === 'escalate').length;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 implementation-alert-center">
       <Alert tone={escalated ? 'error' : 'warn'}>
         <span className="font-black">⚠</span>
         <div>
@@ -69,7 +69,7 @@ export default function AlertsPanel({ plan, onSent, sentLog = [] }) {
         const isOpen = open === a.id;
         const already = sentFor(a);
         return (
-          <Card key={a.id} className={`border-l-[3px] ${a.severity.id === 'escalate' ? 'border-l-sw-red' : 'border-l-sw-orange'}`}>
+          <Card key={a.id} className={`implementation-alert-card border-l-[3px] ${a.severity.id === 'escalate' ? 'border-l-sw-red' : 'border-l-sw-orange'}`}>
             <div className="p-4 flex items-start justify-between gap-5 flex-wrap">
               <div className="flex-1 min-w-[260px]">
                 <div className="flex items-center gap-2 flex-wrap">

@@ -147,6 +147,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
   .sw-topbar .px-5 { padding-right: 12px; padding-left: 12px; }
 }
 
+
 /* ---------------------------------------------------------- SupportSync 360 */
 .support-hero {
   position: relative; overflow: hidden; min-height: 150px; padding: 26px;
@@ -381,6 +382,87 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
   background: var(--color-sw-border);
 }
 .u_stage-card-progress i { display: block; height: 100%; border-radius: inherit; background: var(--color-sw-green); }
+
+/* ------------------------------------------------ Implementation workspace
+   Scoped to /implementation so Import, Records, Support and the embedded guide
+   keep their own visual language. */
+.implementation-workspace { background: var(--color-sw-bg); }
+.implementation-workspace .sw-content-header {
+  min-height: 68px; padding-inline: 24px; background: var(--color-sw-surface);
+}
+.implementation-workspace .sw-content-header h5 { font-size: 17px; letter-spacing: -.015em; }
+.implementation-workspace .sw-content-header h5 > span { color: var(--color-sw-title); }
+.implementation-account-bar {
+  min-height: 58px; padding-inline: 24px !important;
+  background: color-mix(in srgb, var(--color-sw-surface) 96%, var(--color-sw-blue)) !important;
+}
+.implementation-account-bar > button {
+  height: 36px; border-radius: 7px !important; background: var(--color-sw-surface);
+  box-shadow: 0 1px 3px rgba(30,37,56,.04); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.implementation-account-bar > button:hover { transform: translateY(-1px); box-shadow: 0 5px 13px rgba(30,37,56,.08); }
+.implementation-workspace .u_route-tabs {
+  min-height: 50px; padding-inline: 24px; align-items: stretch; background: var(--color-sw-surface);
+}
+.implementation-workspace .u_route-tabs button { height: 50px; font-weight: 700; }
+.implementation-view { padding: 22px 24px 32px; }
+.implementation-health-alert { position: relative; }
+.implementation-health-alert::before {
+  content: ''; position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 3px;
+  border-radius: 5px 0 0 5px; background: var(--color-sw-orange);
+}
+.implementation-health-alert > * { min-height: 44px; padding-left: 17px; border-radius: 7px; }
+
+.implementation-metrics { margin: 0 -7px; }
+.implementation-metrics > [class*='u_col-'] { padding-inline: 7px; }
+.implementation-metrics .u_stat-card {
+  min-height: 96px; border-radius: 9px; background: var(--color-sw-surface);
+  box-shadow: 0 3px 12px rgba(30,37,56,.045);
+}
+.implementation-metrics .u_stat-card::after { height: 3px; }
+.implementation-metrics .u_stat-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(30,37,56,.09); }
+
+.implementation-stage-board {
+  padding: 22px !important; border: 1px solid var(--color-sw-border) !important;
+  border-radius: 10px; background: var(--color-sw-surface);
+  box-shadow: 0 3px 12px rgba(30,37,56,.04);
+}
+.implementation-stage-board .u_content-form-toolbar { margin-bottom: 18px; }
+.implementation-stage-board .u_content-form-toolbar h6 { font-size: 15px; }
+.implementation-stage-card {
+  position: relative; min-height: 122px; padding: 16px 15px 13px; overflow: hidden;
+  border-radius: 8px; background: var(--color-sw-surface);
+  grid-template-columns: 29px minmax(0,1fr);
+}
+.implementation-stage-card::before {
+  content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px;
+  background: var(--color-sw-darkborder);
+}
+.implementation-stage-card.is-partial::before { background: var(--color-sw-blue); }
+.implementation-stage-card.is-done::before { background: var(--color-sw-green); }
+.implementation-stage-card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(30,37,56,.09); }
+.implementation-stage-card .u_stage-card-number { width: 27px; height: 27px; }
+.implementation-stage-card.is-done .u_stage-card-number { color: var(--color-sw-green); background: rgba(96,177,88,.1); }
+.implementation-stage-card .u_stage-card-progress { height: 5px; margin-top: 5px; }
+.implementation-stage-card.is-partial .u_stage-card-progress i { background: var(--color-sw-blue); }
+.implementation-stage-footer {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: var(--color-sw-font); font: 700 10px/13px var(--font-sans);
+}
+.implementation-alert-center { padding-top: 2px; }
+.implementation-alert-center > [role='alert'] { border-radius: 7px; }
+.implementation-alert-card {
+  border-radius: 8px; background: var(--color-sw-surface);
+  box-shadow: 0 3px 12px rgba(30,37,56,.045); transition: box-shadow .18s ease, transform .18s ease;
+}
+.implementation-alert-card:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(30,37,56,.075); }
+
+@media screen and (max-width: 768px) {
+  .implementation-view { padding: 16px; }
+  .implementation-account-bar { padding-inline: 14px !important; }
+  .implementation-workspace .u_route-tabs { padding-inline: 16px; gap: 22px; }
+  .implementation-metrics > [class*='u_col-'] { margin-bottom: 12px; }
+}
 
 .u_choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .u_choice-card {

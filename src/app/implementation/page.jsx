@@ -266,7 +266,7 @@ export default function ImplementationPage() {
       <TopBar />
       <div className="sw-shell">
         <SideNav step={0} hasFile={false} />
-        <div className="sw-content">
+        <div className="sw-content implementation-workspace">
           <ContentHeader
             count={`${stats.done}/${stats.total}`}
             noun="tasks complete"
@@ -289,7 +289,7 @@ export default function ImplementationPage() {
             {/* The account switcher belongs ABOVE the plan, not below 36 tasks:
                 you pick the client first, then work on it. */}
             {myPlans.length > 0 && (
-              <div className="flex items-center gap-2.5 flex-wrap px-5 py-3 border-b border-sw-border bg-white">
+              <div className="implementation-account-bar flex items-center gap-2.5 flex-wrap px-5 py-3 border-b border-sw-border bg-white">
                 <span className="text-[12px] font-extrabold uppercase tracking-wider text-sw-font">
                   My accounts
                 </span>
@@ -344,8 +344,9 @@ export default function ImplementationPage() {
               ))}
             </div>
 
-            <div key={activeView} className="u_p-20 space-y-5 u_view-enter">
+            <div key={activeView} className="implementation-view u_p-20 space-y-5 u_view-enter">
               {activeView === 'overview' && <>
+              <div className="implementation-health-alert">
               <Alert tone={stats.worstSlip > 0 ? 'warn' : 'info'}>
                 <span className="font-black">{stats.worstSlip > 0 ? '⚠' : 'ⓘ'}</span>
                 <div>
@@ -361,8 +362,9 @@ export default function ImplementationPage() {
                   )}
                 </div>
               </Alert>
+              </div>
 
-              <div className="u_row">
+              <div className="u_row implementation-metrics">
                 <div className="u_col-3"><Stat value={`${stats.percent}%`} label="Complete" tone="blue" /></div>
                 <div className="u_col-3"><Stat value={`${stats.done}/${TOTAL_TASKS}`} label="Tasks done" /></div>
                 <div className="u_col-3"><Stat value={stats.worstSlip} label="Days slipped" tone={stats.worstSlip > 0 ? 'red' : 'green'} /></div>
@@ -377,7 +379,7 @@ export default function ImplementationPage() {
                   <Button onClick={() => setActiveView('setup')}>Start plan setup</Button>
                 </div>
               ) : (
-                <section className="u_content-form u_p-20">
+                <section className="u_content-form u_p-20 implementation-stage-board">
                   <div className="u_content-form-toolbar">
                     <div>
                       <h6>Onboarding stages</h6>
@@ -386,17 +388,26 @@ export default function ImplementationPage() {
                     <Button variant="white" onClick={() => setActiveView('tasks')}>Open all tasks</Button>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-                    {stats.byStage.map((stage, index) => (
+                    {stats.byStage.map((stage, index) => {
+                      const percent = stage.total ? Math.round((stage.done / stage.total) * 100) : 0;
+                      return (
                       <button key={stage.id} type="button" onClick={() => { setStageFilter(stage.id); setActiveView('tasks'); }}
-                        className="u_stage-card">
+                        className={`u_stage-card implementation-stage-card is-${stage.status}`}>
                         <span className="u_stage-card-number">{index + 1}</span>
                         <span className="min-w-0">
                           <b>{stage.name}</b>
                           <small>{stage.done} of {stage.total} complete</small>
                         </span>
                         <span className="u_stage-card-progress"><i style={{ width: `${stage.total ? (stage.done / stage.total) * 100 : 0}%` }} /></span>
+                        <span className="implementation-stage-footer">
+                          <span>{stage.status === 'done' ? 'Completed' : stage.status === 'partial' ? 'In progress' : 'Not started'}</span>
+                          <span className={stage.slipDays > 0 ? 'text-sw-red' : ''}>
+                            {stage.slipDays > 0 ? `${stage.slipDays}d late` : `${percent}%`}
+                          </span>
+                        </span>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </section>
               )}

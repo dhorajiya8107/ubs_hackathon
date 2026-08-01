@@ -74,6 +74,7 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
   const onRecord = RECORD_LINKS.some((l) => l.href === pathname);
 
   const [open, setOpen] = useState(() => ({
+    requirements: true,
     import: true,
     records: true,
     onboarding: true,
@@ -85,6 +86,20 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
   return (
     <nav className="sw-sidebar">
       <ul className="u_sidemenu">
+        <MenuGroup
+          name="Requirement Gathering SOP & Standardisation"
+          active={pathname.startsWith('/requirement-gathering')}
+          open={open.requirements}
+          onToggle={() => toggle('requirements')}
+        >
+          <li className={pathname === '/requirement-gathering/inquiries' ? 'u_sidemenu-item-list-active' : ''}>
+            <Link href="/requirement-gathering/inquiries" className="block">Inquiries</Link>
+          </li>
+          <li className={pathname === '/requirement-gathering/companies' ? 'u_sidemenu-item-list-active' : ''}>
+            <Link href="/requirement-gathering/companies" className="block">Companies</Link>
+          </li>
+        </MenuGroup>
+
         <MenuGroup
           name="Onboarding"
           active={pathname === '/implementation'}

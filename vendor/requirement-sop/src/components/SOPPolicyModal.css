@@ -1,0 +1,762 @@
+/* SOP Policy Modal */
+.sop-policy-modal {
+  background: var(--bg-white);
+  border-radius: var(--radius-lg);
+  width: 680px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-xl);
+  animation: slideUp 0.3s ease;
+}
+
+.sop-policy-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sop-policy-modal-header h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-dark);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sop-policy-modal-header h2 .policy-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+}
+
+.sop-policy-modal-body {
+  padding: 16px 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.sop-policy-modal-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sop-policy-modal-body::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+/* Policy Section */
+.policy-section {
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+.policy-section:hover {
+  border-color: #c5cdd8;
+}
+
+.policy-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  cursor: pointer;
+  transition: var(--transition);
+  user-select: none;
+}
+
+.policy-section-header:hover {
+  background: var(--bg-hover);
+}
+
+.policy-section-header.shift {
+  background: linear-gradient(135deg, #eff6ff, #f0f4ff);
+  border-bottom: 1px solid #dbeafe;
+}
+
+.policy-section-header.shift:hover {
+  background: linear-gradient(135deg, #e5efff, #e8edff);
+}
+
+.policy-section-header.attendance {
+  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+  border-bottom: 1px solid #bbf7d0;
+}
+
+.policy-section-header.attendance:hover {
+  background: linear-gradient(135deg, #e5fbe9, #dcfce7);
+}
+
+.policy-section-header.leave {
+  background: linear-gradient(135deg, #fefce8, #fef9c3);
+  border-bottom: 1px solid #fde68a;
+}
+
+.policy-section-header.leave:hover {
+  background: linear-gradient(135deg, #fef9c3, #fef08a);
+}
+
+.policy-section-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.policy-section-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.policy-section-icon.shift {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.policy-section-icon.attendance {
+  background: #bbf7d0;
+  color: #16a34a;
+}
+
+.policy-section-icon.leave {
+  background: #fde68a;
+  color: #d97706;
+}
+
+.policy-section-info h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 2px;
+}
+
+.policy-section-info p {
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.policy-toggle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.05);
+  transition: var(--transition);
+  font-size: 12px;
+  color: var(--text-medium);
+}
+
+.policy-toggle.expanded {
+  transform: rotate(180deg);
+}
+
+/* Policy Content */
+.policy-content {
+  padding: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, padding 0.3s ease;
+}
+
+.policy-content.expanded {
+  padding: 16px 18px;
+  max-height: 2000px;
+}
+
+/* Policy Sub-section */
+.policy-subsection {
+  margin-bottom: 14px;
+}
+
+.policy-subsection:last-child {
+  margin-bottom: 0;
+}
+
+.policy-subsection-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border);
+}
+
+/* Checkbox Items */
+.policy-checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.policy-checkbox-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+  border: 1px solid transparent;
+}
+
+.policy-checkbox-item:hover {
+  background: var(--bg-hover);
+  border-color: var(--border);
+}
+
+.policy-checkbox-item.checked {
+  background: var(--primary-light);
+  border-color: rgba(26, 115, 232, 0.2);
+}
+
+.policy-checkbox-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  margin-top: 1px;
+}
+
+.policy-checkbox-label {
+  flex: 1;
+}
+
+.policy-checkbox-label .label-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dark);
+  display: block;
+  margin-bottom: 2px;
+}
+
+.policy-checkbox-label .label-desc {
+  font-size: 11px;
+  color: var(--text-light);
+  line-height: 1.4;
+}
+
+/* Select All */
+.select-all-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 6px 0;
+}
+
+.select-all-btn {
+  font-size: 12px;
+  color: var(--primary);
+  font-weight: 500;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+}
+
+.select-all-btn:hover {
+  background: var(--primary-light);
+}
+
+.selected-count {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--border-light);
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+/* Leave Policy Specific Styles */
+.leave-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+/* Modal Footer */
+.sop-policy-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.btn-skip {
+  padding: 9px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-medium);
+  background: var(--bg-white);
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.btn-skip:hover {
+  background: var(--border-light);
+}
+
+.btn-apply {
+  padding: 9px 32px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  color: white;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  transition: var(--transition);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.btn-apply:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+
+.btn-apply:active {
+  transform: translateY(0);
+}
+
+/* Summary at bottom */
+.policy-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  background: var(--bg-page);
+  border-top: 1px solid var(--border);
+  margin: 16px -24px -16px;
+  padding: 12px 24px;
+}
+
+.policy-summary-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-medium);
+}
+
+.policy-summary-item .count {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* =========================================
+   DETAILED POLICY CARDS (Leave Policy)
+========================================= */
+
+.policy-content.detailed-mode {
+  padding: 16px;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.policy-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  flex-shrink: 0;
+}
+
+.policy-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border-light);
+  background: white;
+}
+
+.card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f1f3f5;
+  color: #495057;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.card-title-block h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title-block p {
+  font-size: 12px;
+  color: var(--text-medium);
+}
+
+.info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #6c757d;
+  color: white;
+  font-size: 10px;
+  font-weight: bold;
+  font-style: normal;
+  margin-left: 4px;
+  cursor: help;
+}
+
+.policy-card-body {
+  padding: 16px;
+  font-size: 13px;
+  color: var(--text-medium);
+}
+
+.policy-card-body h5 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+
+.row-layout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.detailed-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--text-dark);
+  font-weight: 500;
+}
+
+.detailed-checkbox.align-top {
+  align-items: flex-start;
+}
+
+.detailed-checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  margin: 0;
+  cursor: pointer;
+}
+
+.detailed-checkbox.success input[type="checkbox"] {
+  accent-color: #10b981;
+}
+
+.checkbox-text-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.add-formula-btn {
+  background: none;
+  border: none;
+  color: #1a73e8;
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.add-formula-btn:hover {
+  background: #e8f0fe;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.inline-input {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.inline-input:focus {
+  border-color: var(--primary);
+}
+
+.inline-input.short {
+  width: 60px;
+  text-align: center;
+}
+
+.inline-select {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 30px 6px 10px;
+  font-size: 13px;
+  outline: none;
+  background: white url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23000000%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E") no-repeat right 10px top 55%;
+  background-size: 10px auto;
+  appearance: none;
+  cursor: pointer;
+}
+
+.inline-select.w-auto {
+  width: auto;
+}
+
+.gray-box {
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.white-inner-box {
+  background: white;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border-light);
+  width: 100%;
+}
+
+.radio-group {
+  display: flex;
+  gap: 20px;
+}
+
+.radio-group.vertical {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--text-dark);
+}
+
+.radio-label input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  margin: 0;
+  cursor: pointer;
+}
+
+.form-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed var(--border-light);
+  padding-bottom: 8px;
+}
+
+.link-text {
+  color: #1a73e8;
+  cursor: pointer;
+  font-weight: 500;
+  margin-left: 8px;
+}
+
+.link-text:hover {
+  text-decoration: underline;
+}
+
+/* Utilities */
+.mt-xs { margin-top: 4px; }
+.mt-sm { margin-top: 8px; }
+.mt-md { margin-top: 16px; }
+.mt-lg { margin-top: 24px; }
+.mb-xs { margin-bottom: 4px; }
+.mb-sm { margin-bottom: 8px; }
+.mb-md { margin-bottom: 16px; }
+.mb-lg { margin-bottom: 24px; }
+.mx-sm { margin-left: 8px; margin-right: 8px; }
+.ml-sm { margin-left: 8px; }
+.text-dark { color: var(--text-dark); }
+/* =========================================
+   DETAILED POLICY CARDS (Shift Policy)
+========================================= */
+
+.w-100 { width: 100%; }
+.d-flex { display: flex; }
+.align-items-center { align-items: center; }
+.justify-content-between { justify-content: space-between; }
+.p-3 { padding: 16px; }
+
+/* Input group with top label and info icon */
+.input-group-labeled {
+  position: relative;
+  flex: 1;
+}
+
+.group-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-medium);
+  margin-bottom: 4px;
+}
+
+.info-icon.absolute {
+  position: absolute;
+  right: 10px;
+  top: 25px; /* align with input */
+  margin: 0;
+}
+
+/* Week Day Selector */
+.week-day-selector {
+  display: flex;
+  gap: 8px;
+}
+
+.day-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: white;
+  border: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-medium);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.day-circle.active {
+  background: #1a73e8;
+  color: white;
+  border-color: #1a73e8;
+}
+
+/* Working Hours Row */
+.working-hours-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.working-hour-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.day-name {
+  width: 80px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dark);
+}
+
+.time-range-box {
+  display: flex;
+  flex-direction: column;
+  background: #f8f9fa;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 8px 12px;
+  width: 240px;
+}
+
+.time-inputs {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.total-hrs {
+  font-size: 11px;
+  color: var(--text-medium);
+}
+
+.policy-checkbox-item-custom {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: white;
+}
+
+.policy-checkbox-item-custom:hover,
+.policy-checkbox-item-custom:focus-within {
+  border-color: var(--border-light);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.policy-checkbox-item-custom input[type="checkbox"] {
+  margin-top: 4px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
