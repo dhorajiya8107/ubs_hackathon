@@ -24,6 +24,17 @@ export const MEETING_KINDS = [
   'Handover',
 ];
 
+export const MEETING_MODULES = [
+  'General',
+  'Employee',
+  'Attendance',
+  'Leave',
+  'Payroll',
+  'Statutory',
+  'Access & security',
+  'Benefits',
+];
+
 export const ATTENDANCE = {
   attended: { id: 'attended', label: 'Attended', tone: 'done' },
   late:     { id: 'late',     label: 'Joined late', tone: 'warn' },
@@ -37,6 +48,9 @@ export function blankMeeting({ stageId = '', contacts = [] } = {}) {
     date: new Date().toISOString().slice(0, 10),
     durationMins: 60,
     subject: '',
+    module: 'General',
+    linkedTask: '',
+    ticketRef: '',
     // Invited list is seeded from the plan's contacts — attendance is then
     // marked per person, which is what turns a no-show into a recorded fact
     // rather than something someone remembers.
@@ -48,8 +62,37 @@ export function blankMeeting({ stageId = '', contacts = [] } = {}) {
     actionItems: [],
     openQuestions: [],
     recordingUrl: '',
-    notes: '',
+    transcript: '',
+    clientSummary: '',
+    internalNotes: '',
   };
+}
+
+/** Build one searchable document from the structured and free-text fields. */
+export function meetingSearchText(meeting = {}, { includeInternal = true } = {}) {
+  const nested = [
+    ...(meeting.attendees || []).flatMap((x) => [x.name, x.organization]),
+    ...(meeting.decisions || []).flatMap((x) => [x.what, x.why]),
+    ...(meeting.configChanges || []).flatMap((x) => [x.setting, x.value, x.reason]),
+    ...(meeting.actionItems || []).flatMap((x) => [x.what, x.owner, x.dueDate]),
+    ...(meeting.openQuestions || []),
+  ];
+  return [
+    meeting.date, meeting.kind, meeting.module, meeting.subject, meeting.linkedTask,
+    meeting.ticketRef, meeting.transcript, meeting.clientSummary,
+    includeInternal ? meeting.internalNotes : '', meeting.notes, ...nested,
+  ].filter(Boolean).join(' ').toLocaleLowerCase();
+}
+
+export function filterMeetings(meetings = [], {
+  query = '', module = '', date = '', includeInternal = true,
+} = {}) {
+  const needle = query.trim().toLocaleLowerCase();
+  return meetings.filter((meeting) =>
+    (!module || meeting.module === module) &&
+    (!date || meeting.date === date) &&
+    (!needle || meetingSearchText(meeting, { includeInternal }).includes(needle))
+  );
 }
 
 export const blankDecision = () => ({ what: '', why: '' });

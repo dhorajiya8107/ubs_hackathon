@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button, Card, Tag, Spinner, InputField, SelectField, TextareaField } from './ui';
 import {
-  MEETING_KINDS, ATTENDANCE, blankMeeting, blankDecision, blankConfigChange, blankAction,
+  MEETING_KINDS, MEETING_MODULES, ATTENDANCE, blankMeeting, blankDecision, blankConfigChange, blankAction,
 } from '@/lib/meetings';
 
 const inp =
@@ -15,12 +15,17 @@ const lbl = 'text-[12px] font-semibold text-sw-font mb-1';
  * Meetings held for one stage — and, more importantly, what was decided in them
  * and why. That "why" is the evidence trail behind a client's configuration.
  */
-export default function MeetingLog({ stageId, meetings, contacts, onSave, onDelete, busy }) {
+export default function MeetingLog({
+  stageId, meetings, contacts, onSave, onDelete, busy, canViewInternal = true,
+}) {
   const [draft, setDraft] = useState(null);
   const [expanded, setExpanded] = useState(null);
+  const [formError, setFormError] = useState('');
 
-  const start = (existing) =>
-    setDraft(existing ? { ...existing } : blankMeeting({ stageId, contacts }));
+  const start = (existing) => {
+    setFormError('');
+    setDraft(existing ? { ...blankMeeting({ stageId, contacts }), ...existing } : blankMeeting({ stageId, contacts }));
+  };
 
   const patch = (p) => setDraft((d) => ({ ...d, ...p }));
   const patchList = (key, i, p) =>
@@ -30,8 +35,18 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
     setDraft((d) => ({ ...d, [key]: d[key].filter((_, idx) => idx !== i) }));
 
   const save = async () => {
+    if (!draft.date || !draft.subject.trim()) {
+      setFormError('Add a date and subject so this meeting can be found later.');
+      return;
+    }
     await onSave({ ...draft, stageId });
     setDraft(null);
+  };
+
+  const remove = (meeting) => {
+    if (window.confirm(`Delete “${meeting.subject || 'this meeting'}”? This cannot be undone.`)) {
+      onDelete(meeting.id);
+    }
   };
 
   return (
@@ -70,11 +85,14 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-sw-title text-[13px]">{m.date}</span>
                   <Tag tone="info">{m.kind}</Tag>
+                  {m.module && <Tag tone="none">{m.module}</Tag>}
+                  {m.ticketRef && <Tag tone="warn">{m.ticketRef}</Tag>}
                   <span className="text-[12px]">{m.durationMins} min</span>
                   {absent.length > 0 && <Tag tone="error">{absent.length} absent</Tag>}
                 </div>
                 <div className="text-[12px] mt-1">
                   {m.subject || <em className="text-sw-lightfont">no subject</em>}
+                  {m.linkedTask && <span className="text-sw-font"> · {m.linkedTask}</span>}
                   {' · '}
                   {m.decisions?.length || 0} decision{m.decisions?.length === 1 ? '' : 's'}
                   {' · '}
@@ -90,7 +108,7 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="white" onClick={() => start(m)}>Edit</Button>
-                <Button variant="red" disabled={busy} onClick={() => onDelete(m.id)}>Delete</Button>
+                <Button variant="red" disabled={busy} onClick={() => remove(m)}>Delete</Button>
               </div>
             </div>
 
@@ -157,6 +175,26 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
                 )}
 
                 {m.notes && <Section title="Notes"><p className="whitespace-pre-wrap">{m.notes}</p></Section>}
+                {m.clientSummary && (
+                  <Section title="Client-visible summary">
+                    <p className="whitespace-pre-wrap">{m.clientSummary}</p>
+                  </Section>
+                )}
+                {canViewInternal && m.internalNotes && (
+                  <Section title="Internal only">
+                    <div className="rounded border border-amber-200 bg-amber-50 p-2 whitespace-pre-wrap">
+                      {m.internalNotes}
+                    </div>
+                  </Section>
+                )}
+                {m.transcript && (
+                  <Section title="Transcript">
+                    <details>
+                      <summary className="cursor-pointer font-bold text-sw-blue">Read transcript</summary>
+                      <p className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap">{m.transcript}</p>
+                    </details>
+                  </Section>
+                )}
                 {m.recordingUrl && (
                   <Section title="Recording">
                     <a href={m.recordingUrl} target="_blank" rel="noopener noreferrer"
@@ -173,7 +211,8 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
 
       {/* --------------------------------------------------------- form */}
       {draft && (
-        <Card className="p-4 space-y-4">
+        <section className="u_content-form p-4 space-y-4 border rounded-[5px]">
+          <h6>Meeting details</h6>
           {/* u_row + u_col-4 — three per row, the layout basic-info.jsx uses */}
           <div className="u_row">
             <div className="u_col-4 u_mb-25">
@@ -201,6 +240,19 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
               <InputField label="Subject" value={draft.subject}
                 onChange={(v) => patch({ subject: v })}
                 infoLabel="e.g. Attendance and leave policy walkthrough" />
+            </div>
+            <div className="u_col-4 u_mb-25">
+              <SelectField label="Module" value={draft.module}
+                onChange={(v) => patch({ module: v })} options={MEETING_MODULES} />
+            </div>
+            <div className="u_col-4 u_mb-25">
+              <InputField label="Linked task" value={draft.linkedTask}
+                onChange={(v) => patch({ linkedTask: v })}
+                infoLabel="The onboarding task this discussion belongs to" />
+            </div>
+            <div className="u_col-4 u_mb-25">
+              <InputField label="Support ticket" value={draft.ticketRef}
+                onChange={(v) => patch({ ticketRef: v })} infoLabel="e.g. SUP-1842" />
             </div>
           </div>
 
@@ -288,13 +340,21 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
             hint="One per line"
           />
 
-          <TextareaField
-            label="Notes"
-            rows={3}
-            value={draft.notes}
-            onChange={(v) => patch({ notes: v })}
-            hint="Anything else worth knowing later"
-          />
+          <TextareaField label="Transcript" rows={5} value={draft.transcript}
+            onChange={(v) => patch({ transcript: v })}
+            hint="Paste the meeting transcript here; it becomes searchable with the structured fields." />
+
+          <TextareaField label="Client-visible summary" rows={3} value={draft.clientSummary}
+            onChange={(v) => patch({ clientSummary: v })}
+            hint="Safe to share with the client: decisions, next steps and agreed configuration." />
+
+          {canViewInternal && (
+            <TextareaField label="Internal notes" rows={3} value={draft.internalNotes}
+              onChange={(v) => patch({ internalNotes: v })}
+              hint="Visible only to your internal implementation and support team." />
+          )}
+
+          {formError && <p role="alert" className="text-[12px] font-bold text-sw-red">{formError}</p>}
 
           <div className="flex items-center gap-2">
             <Button onClick={save} disabled={busy}>
@@ -302,7 +362,7 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
             </Button>
             <Button variant="white" onClick={() => setDraft(null)}>Cancel</Button>
           </div>
-        </Card>
+        </section>
       )}
     </div>
   );

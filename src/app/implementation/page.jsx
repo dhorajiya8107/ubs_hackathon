@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { Button, Card, Tag, Alert, Stat, Spinner, InputField, toast } from '@/components/ui';
+import { Button, Card, Tag, Alert, Stat, Spinner, InputField, SelectField, toast } from '@/components/ui';
 import { TopBar, SideNav, ContentHeader, ContentBody, FilterBar, FilterSelect } from '@/components/Shell';
 import {
   STAGES, TOTAL_TASKS, RESPONSIBILITIES, SUBSCRIPTION_PRODUCTS,
@@ -15,8 +15,11 @@ import {
 } from '@/lib/db';
 import AlertsPanel from '@/components/AlertsPanel';
 import MeetingLog from '@/components/MeetingLog';
-import { meetingStats, meetingsForStage, handoverSheet } from '@/lib/meetings';
+import {
+  MEETING_MODULES, meetingStats, meetingsForStage, handoverSheet, filterMeetings,
+} from '@/lib/meetings';
 import { useSession } from '@/lib/auth';
+import { roleOnPlan } from '@/lib/notifications';
 
 const slug = (name) => (name || 'client').replace(/\s+/g, '-').toLowerCase();
 
@@ -37,6 +40,9 @@ export default function ImplementationPage() {
   const [sentLog, setSentLog] = useState([]);
   const [meetings, setMeetings] = useState([]);
   const [savingMeeting, setSavingMeeting] = useState(false);
+  const [meetingQuery, setMeetingQuery] = useState('');
+  const [meetingModule, setMeetingModule] = useState('');
+  const [meetingDate, setMeetingDate] = useState('');
 
   const flash = (m) => toast.success(m);
 
@@ -71,6 +77,17 @@ export default function ImplementationPage() {
     [meetings, plan.id, plan.companyName]
   );
   const mStats = useMemo(() => meetingStats(planMeetings), [planMeetings]);
+  const canViewInternal = roleOnPlan(plan, user) !== 'poc';
+  const filteredMeetings = useMemo(
+    () => filterMeetings(planMeetings, {
+      query: meetingQuery,
+      module: meetingModule,
+      date: meetingDate,
+      includeInternal: canViewInternal,
+    }),
+    [planMeetings, meetingQuery, meetingModule, meetingDate, canViewInternal]
+  );
+  const meetingFilterActive = Boolean(meetingQuery || meetingModule || meetingDate);
 
   const onSaveMeeting = async (meeting) => {
     setSavingMeeting(true);
@@ -104,6 +121,17 @@ export default function ImplementationPage() {
   };
 
   const stats = useMemo(() => planStats(plan), [plan]);
+
+  /*
+   * Only the accounts this person actually has a role on.
+   *
+   * The list was every plan in the database, so M. Desai could see — and load —
+   * A. Rao's client. Same rule as the reminder feed: owner, supervisor or POC.
+   */
+  const myPlans = useMemo(
+    () => (plans || []).filter((p) => roleOnPlan(p, user)),
+    [plans, user]
+  );
 
   const setField = (k, v) => setPlan((p) => ({ ...p, [k]: v }));
 
@@ -210,6 +238,48 @@ export default function ImplementationPage() {
           </ContentHeader>
 
           <ContentBody padded={false}>
+            {/* The account switcher belongs ABOVE the plan, not below 36 tasks:
+                you pick the client first, then work on it. */}
+            {myPlans.length > 0 && (
+              <div className="flex items-center gap-2.5 flex-wrap px-5 py-3 border-b border-sw-border bg-white">
+                <span className="text-[12px] font-extrabold uppercase tracking-wider text-sw-font">
+                  My accounts
+                </span>
+                {myPlans.map((p) => {
+                  const s = planStats(p);
+                  const active = p.id && p.id === plan.id;
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => { setPlan(p); flash(`Loaded ${p.companyName}`); }}
+                      className={
+                        'flex items-center gap-2 rounded-[5px] border px-3 h-[34px] transition-colors ' +
+                        (active
+                          ? 'border-sw-blue bg-sw-lightblue'
+                          : 'border-sw-border bg-white hover:border-sw-blue')
+                      }
+                    >
+                      <span className={'text-[13px] font-bold truncate max-w-[190px] ' +
+                                       (active ? 'text-sw-blue' : 'text-sw-title')}>
+                        {p.companyName || 'Untitled'}
+                      </span>
+                      <span className="text-[11px] font-semibold text-sw-font">
+                        {s.done}/{s.total}
+                      </span>
+                      {s.worstSlip > 0 && <Tag tone="error">+{s.worstSlip}d</Tag>}
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={() => { setPlan(blankPlan()); flash('Started a new plan'); }}
+                  className="h-[34px] px-3 rounded-[5px] border border-dashed border-sw-darkborder
+                             text-[12px] font-bold text-sw-font hover:border-sw-blue hover:text-sw-blue transition-colors"
+                >
+                  + New
+                </button>
+              </div>
+            )}
+
             <div className="u_p-20 space-y-5">
               <Alert tone={stats.worstSlip > 0 ? 'warn' : 'info'}>
                 <span className="font-black">{stats.worstSlip > 0 ? '⚠' : 'ⓘ'}</span>
@@ -234,13 +304,44 @@ export default function ImplementationPage() {
                 <div className="u_col-3"><Stat value={mStats.count} label="Meetings held" /></div>
               </div>
 
+              <section className="u_content-form u_p-20">
+                <h6>Meeting knowledge</h6>
+                <div className="flex items-end gap-3 flex-wrap">
+                  <div className="min-w-[260px] flex-1">
+                    <InputField label="Search client meeting memory" value={meetingQuery}
+                      onChange={setMeetingQuery}
+                      infoLabel="Search transcripts, decisions, owners, tickets and configuration changes" />
+                  </div>
+                  <div className="w-[190px]">
+                    <SelectField label="Module" value={meetingModule}
+                      onChange={(v) => setMeetingModule(v === 'all' ? '' : v)}
+                      options={[{ value: 'all', label: 'All modules' }, ...MEETING_MODULES]}
+                    />
+                  </div>
+                  <div className="w-[170px]">
+                    <InputField label="Meeting date" type="date" value={meetingDate}
+                      onChange={setMeetingDate} />
+                  </div>
+                  {meetingFilterActive && (
+                    <Button variant="white" onClick={() => {
+                      setMeetingQuery(''); setMeetingModule(''); setMeetingDate('');
+                    }}>Clear</Button>
+                  )}
+                </div>
+                {meetingFilterActive && (
+                  <p className="mt-2 text-[12px] font-semibold text-sw-font">
+                    {filteredMeetings.length} of {planMeetings.length} meetings match across this client.
+                  </p>
+                )}
+              </section>
+
               {/* Overdue stages first: the reason to open this page is usually
                   to find out who is holding things up. */}
               <AlertsPanel plan={plan} sentLog={sentLog} onSent={onAlertSent} />
 
               {/* ---------------------------------------------- plan header */}
-              <Card className="p-5">
-                <h3 className="text-[16px] leading-[18px] font-bold text-sw-title mb-4">Plan details</h3>
+              <section className="u_content-form u_p-20">
+                <h6>Plan details</h6>
                 {/* u_row + u_col-4 — three fields per row, the layout
                     basic-info.jsx uses for every profile section */}
                 <div className="u_row">
@@ -306,12 +407,12 @@ export default function ImplementationPage() {
                     })}
                   </div>
                 </div>
-              </Card>
+              </section>
 
               {/* ------------------------------------------------- contacts */}
-              <Card className="overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-sw-border flex items-center justify-between">
-                  <h3 className="text-[16px] leading-[18px] font-bold text-sw-title">Team &amp; points of contact</h3>
+              <section className="u_content-form">
+                <div className="u_content-form-toolbar px-5 pt-5">
+                  <h6>Team &amp; points of contact</h6>
                   <Button variant="white" onClick={addContact}>Add contact</Button>
                 </div>
                 <div className="sw-table sw-table--nowrap">
@@ -346,7 +447,7 @@ export default function ImplementationPage() {
                     </tbody>
                   </table>
                 </div>
-              </Card>
+              </section>
             </div>
 
             {/* ---------------------------------------------------- tasks */}
@@ -441,40 +542,16 @@ export default function ImplementationPage() {
 
                 <MeetingLog
                   stageId={stage.id}
-                  meetings={meetingsForStage(planMeetings, stage.id)}
+                  meetings={meetingsForStage(filteredMeetings, stage.id)}
                   contacts={plan.contacts}
                   onSave={onSaveMeeting}
                   onDelete={onDeleteMeeting}
                   busy={savingMeeting}
+                  canViewInternal={canViewInternal}
                 />
               </div>
             ))}
 
-            {/* ------------------------------------------- saved plans */}
-            {plans?.length > 0 && (
-              <div className="p-5">
-                <h3 className="text-[16px] leading-[18px] font-bold text-sw-title mb-3">Saved plans</h3>
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {plans.map((p) => {
-                    const s = planStats(p);
-                    return (
-                      <button
-                        key={p.id}
-                        onClick={() => { setPlan(p); flash(`Loaded ${p.companyName}`); }}
-                        className="text-left rounded-[5px] border border-sw-border bg-white px-4 py-3 hover:border-sw-blue transition"
-                      >
-                        <div className="font-bold text-sw-title text-[14px] truncate">{p.companyName || 'Untitled'}</div>
-                        <div className="text-[12px] mt-1 flex items-center gap-2 flex-wrap">
-                          <Tag tone={s.percent === 100 ? 'done' : 'partial'}>{s.percent}%</Tag>
-                          <span>{s.done}/{s.total} tasks</span>
-                          {s.worstSlip > 0 && <Tag tone="error">+{s.worstSlip}d</Tag>}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </ContentBody>
         </div>
       </div>
@@ -490,4 +567,3 @@ const cellDateCls =
   'bg-transparent outline-none text-[13px] focus:ring-1 focus:ring-sw-blue rounded px-1 py-0.5';
 const cellSelectCls =
   'text-[13px] font-semibold text-sw-title border border-sw-darkborder rounded-[3px] px-1.5 py-1 bg-white';
-

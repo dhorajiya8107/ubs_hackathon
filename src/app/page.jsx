@@ -354,7 +354,10 @@ export default function Page() {
 
   const restart = () => {
     setFile(null); setDetection(null); setMapping([]); setRecords([]);
-    setGroups([]); setOverrides({}); setCreatedValues({}); setDroppedRows([]);
+    // Master values are persisted org configuration, not state belonging to one
+    // import run. Clearing them here makes a category created during validation
+    // fail again immediately after "Start over" until the live store emits.
+    setGroups([]); setOverrides({}); setDroppedRows([]);
     setResult(null); setStatus({}); setStep(1); setError(null);
   };
 
