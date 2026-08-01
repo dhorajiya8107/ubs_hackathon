@@ -99,7 +99,79 @@ const KEYS = {
   plans: 'sw:implementationPlans',
   alerts: 'sw:alertLog',
   meetings: 'sw:meetings',
+  preferences: 'sw:userPreferences',
 };
+
+const preferenceKey = (userId) => `${KEYS.preferences}:${userId}`;
+
+function readLocalPreference(userId) {
+  if (typeof window === 'undefined' || !userId) return null;
+  try { return JSON.parse(window.localStorage.getItem(preferenceKey(userId)) || 'null'); }
+  catch { return null; }
+}
+
+function writeLocalPreference(userId, value) {
+  if (typeof window === 'undefined' || !userId) return;
+  try { window.localStorage.setItem(preferenceKey(userId), JSON.stringify(value)); }
+  catch (err) { console.warn('[db] preference fallback failed:', err?.message); }
+}
+
+/* ---------------------------------------------------- user preferences */
+
+/** Save one shared preference document per signed-in user. */
+export async function saveUserPreferences(userId, patch) {
+  if (!userId) throw new Error('A user is required to save preferences');
+  const local = { ...(readLocalPreference(userId) || {}), ...patch, userId };
+
+  const fs = firestore();
+  if (fs) {
+    try {
+      await setDoc(
+        doc(fs, 'userPreferences', userId),
+        { ...patch, userId, updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+      writeLocalPreference(userId, local);
+      return { ...local, _stored: 'firestore' };
+    } catch (err) {
+      // Preferences are non-critical. A rules or network failure here must not
+      // switch imports, plans and meetings into local-only degraded mode.
+      console.warn('[db] preference sync unavailable:', err?.code || err?.message);
+    }
+  }
+
+  writeLocalPreference(userId, local);
+  return { ...local, _stored: 'local' };
+}
+
+/** Real-time preferences so another open device changes immediately too. */
+export function subscribeUserPreferences(userId, onChange) {
+  if (!userId) { onChange(null, { source: 'none' }); return () => {}; }
+  const fs = firestore();
+  if (!fs) {
+    onChange(readLocalPreference(userId), { source: 'local' });
+    return () => {};
+  }
+
+  try {
+    return onSnapshot(
+      doc(fs, 'userPreferences', userId),
+      (snap) => {
+        const value = snap.exists() ? { userId, ...snap.data() } : null;
+        if (value) writeLocalPreference(userId, value);
+        onChange(value, { source: 'firestore' });
+      },
+      (err) => {
+        console.warn('[db] preference subscription unavailable:', err?.code || err?.message);
+        onChange(readLocalPreference(userId), { source: 'local', error: err });
+      }
+    );
+  } catch (err) {
+    console.warn('[db] preference subscription unavailable:', err?.code || err?.message);
+    onChange(readLocalPreference(userId), { source: 'local', error: err });
+    return () => {};
+  }
+}
 
 /* ---------------------------------------------------------------- runs */
 

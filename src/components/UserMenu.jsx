@@ -25,7 +25,7 @@ export default function UserMenu() {
   const [plans, setPlans] = useState([]);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const { theme, setTheme } = useUserTheme(user?.id);
+  const { theme, setTheme, syncState } = useUserTheme(user?.id);
 
   useEffect(() => {
     const unsub = subscribePlans((rows) => setPlans(rows || []));
@@ -117,7 +117,10 @@ export default function UserMenu() {
           <div className="px-4 py-3 border-b border-sw-border flex items-center justify-between gap-4">
             <div>
               <span className="block text-[12px] font-bold text-sw-title">Appearance</span>
-              <span className="block text-[10px] text-sw-font mt-0.5">Saved for {user.name}</span>
+              <span className="block text-[10px] text-sw-font mt-0.5">
+                {syncState === 'saving' ? 'Saving…' : syncState === 'synced' ? 'Synced across devices' :
+                  syncState === 'local' ? 'Saved on this device only' : 'Loading preference…'}
+              </span>
             </div>
             <div className="u_theme-switch" role="group" aria-label="Color theme">
               <button type="button" aria-pressed={theme === 'light'}
