@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SupportSync 360 — One Client. One Ticket. One Timeline.</title>
+<meta name="description" content="Implementation &amp; Support Management Platform with Bi-Directional Ticket Synchronisation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230B57D0'/%3E%3Cpath d='M27 8v7h-7M5 24v-7h7' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8 14a9 9 0 0114.9-3.4L27 14M5 18l4.1 3.4A9 9 0 0024 18' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="assets/vendor/tailwind.js"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        primary: { DEFAULT: '#0B57D0', 600: '#0A4CB8', 50: '#EAF1FD' },
+        accent: '#4CAF50', warning: '#FF9800', danger: '#F44336', canvas: '#F8FAFC'
+      },
+      borderRadius: { DEFAULT: '16px', xl: '16px', '2xl': '20px' },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+    }
+  },
+  corePlugins: { preflight: false }
+};
+</script>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+
+<!-- ============================ launch / persona splash ==================== -->
+<div id="splash" style="position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:20px;
+     background:radial-gradient(1200px 620px at 12% -10%,rgba(11,87,208,.20),transparent 60%),
+                radial-gradient(900px 520px at 96% 4%,rgba(76,175,80,.18),transparent 58%),
+                linear-gradient(160deg,#F8FAFC,#EAF1FD 55%,#F8FAFC);">
+  <div style="width:min(980px,100%);max-height:96vh;overflow:auto" class="anim-pop">
+
+    <div style="text-align:center;margin-bottom:26px">
+      <div style="display:inline-flex;align-items:center;gap:12px;margin-bottom:16px">
+        <span style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#0B57D0,#4CAF50);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 34px -10px rgba(11,87,208,.6)">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </span>
+        <div style="text-align:left">
+          <div style="font-size:29px;font-weight:800;letter-spacing:-.04em;line-height:1.05;color:#0F172A">SupportSync <span style="color:#0B57D0">360</span></div>
+          <div style="font-size:12.5px;font-weight:650;color:#475569;letter-spacing:.01em">One Client. One Ticket. One Timeline.</div>
+        </div>
+      </div>
+      <p style="font-size:14.5px;color:#475569;max-width:620px;margin:0 auto;line-height:1.65">
+        An implementation &amp; support platform where the client portal and the internal console are
+        <b style="color:#0F172A">two windows onto one record</b> — every status, comment, meeting and file
+        replicates both ways in real time.
+      </p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+        <span class="pill st-open">Bi-Directional Sync</span>
+        <span class="pill st-resolved">Meeting Management</span>
+        <span class="pill st-waiting">Implementation Tracking</span>
+        <span class="pill st-assigned">AI Assist</span>
+        <span class="pill st-meeting">SLA &amp; Health</span>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(272px,1fr))" class="stagger">
+
+      <div class="card card-hover" style="padding:22px;cursor:pointer;background:#fff" onclick="launch('client')">
+        <span style="width:44px;height:44px;border-radius:14px;background:rgba(11,87,208,.11);color:#0B57D0;display:flex;align-items:center;justify-content:center">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M9 6h.01M15 6h.01M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></svg>
+        </span>
+        <h3 style="font-size:16px;font-weight:750;margin:14px 0 5px;letter-spacing:-.02em">Client Portal</h3>
+        <p style="font-size:12.5px;color:#64748B;line-height:1.6;margin-bottom:14px">
+          Sign in as <b style="color:#0F172A">Meera Iyer</b>, Head of HR at Nexora Retail. Raise tickets,
+          track 8 implementation modules, join meetings and rate resolutions.
+        </p>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+          <span class="av" style="width:32px;height:32px;font-size:11.5px;background:linear-gradient(135deg,#0B57D0,#0A4098)">MI</span>
+          <div><div style="font-size:12px;font-weight:700;color:#0F172A">Meera Iyer</div>
+          <div style="font-size:10.5px;color:#94A3B8">meera.iyer@nexoraretail.in</div></div>
+        </div>
+        <span class="btn btn-primary btn-sm" style="width:100%">Enter Client Portal</span>
+      </div>
+
+      <div class="card card-hover" style="padding:22px;cursor:pointer;background:#fff" onclick="launch('support')">
+        <span style="width:44px;height:44px;border-radius:14px;background:rgba(76,175,80,.13);color:#4CAF50;display:flex;align-items:center;justify-content:center">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <h3 style="font-size:16px;font-weight:750;margin:14px 0 5px;letter-spacing:-.02em">Support Console</h3>
+        <p style="font-size:12.5px;color:#64748B;line-height:1.6;margin-bottom:14px">
+          Sign in as <b style="color:#0F172A">Priya Menon</b>, Sr. Support Executive. Triage the queue,
+          assign engineers, schedule Google Meets and watch sync health.
+        </p>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+          <span class="av" style="width:32px;height:32px;font-size:11.5px;background:linear-gradient(135deg,#0B57D0,#0A4098)">PM</span>
+          <div><div style="font-size:12px;font-weight:700;color:#0F172A">Priya Menon</div>
+          <div style="font-size:10.5px;color:#94A3B8">priya.menon@superworks.io</div></div>
+        </div>
+        <span class="btn btn-accent btn-sm" style="width:100%">Enter Support Console</span>
+      </div>
+
+      <div class="card card-hover" style="padding:22px;cursor:pointer;background:#fff" onclick="launch('admin')">
+        <span style="width:44px;height:44px;border-radius:14px;background:rgba(124,58,237,.12);color:#7C3AED;display:flex;align-items:center;justify-content:center">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.2.61.79 1.03 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <h3 style="font-size:16px;font-weight:750;margin:14px 0 5px;letter-spacing:-.02em">Implementation Manager</h3>
+        <p style="font-size:12.5px;color:#64748B;line-height:1.6;margin-bottom:14px">
+          Sign in as <b style="color:#0F172A">Nikhil Bhatt</b>. Portfolio health, SLA policy, roles,
+          teams, knowledge base and the full audit trail.
+        </p>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+          <span class="av" style="width:32px;height:32px;font-size:11.5px;background:linear-gradient(135deg,#0B57D0,#0A4098)">NB</span>
+          <div><div style="font-size:12px;font-weight:700;color:#0F172A">Nikhil Bhatt</div>
+          <div style="font-size:10.5px;color:#94A3B8">nikhil.bhatt@superworks.io</div></div>
+        </div>
+        <span class="btn btn-ghost btn-sm" style="width:100%">Enter Admin Panel</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px">
+      <button class="btn btn-primary" onclick="launch('support','#/support/sync-live')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Jump straight to the Live Sync Stage
+      </button>
+      <button class="btn btn-ghost" style="background:#fff" onclick="launch('client');setTimeout(function(){App.demoStart()},400)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-14 9V3z"/></svg>
+        Run the 14-step guided demo
+      </button>
+    </div>
+
+    <p style="text-align:center;font-size:11px;color:#94A3B8;margin-top:20px;line-height:1.6">
+      Superworks In-House Hackathon 2026 · Implementation &amp; Support track<br>
+      Sandbox data only — no production or real employee/customer data is used.
+      Switch personas any time from the top bar. Press <span class="kbd">Ctrl</span> <span class="kbd">K</span> to search.
+    </p>
+  </div>
+</div>
+
+<!-- ================================== app shell ============================ -->
+<div class="app-shell" id="app"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/views/ticket.js"></script>
+<script src="assets/js/views/meetings.js"></script>
+<script src="assets/js/views/list.js"></script>
+<script src="assets/js/views/client.js"></script>
+<script src="assets/js/views/support.js"></script>
+<script src="assets/js/views/sync.js"></script>
+<script src="assets/js/views/admin.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+// A deep link (or a reload mid-demo) goes straight into the app — the splash is
+// only the cold-start entry point.
+(function () {
+  var h = location.hash;
+  var embedded = new URLSearchParams(location.search).get('embedded') === '1';
+  if (embedded || (h && h.length > 2 && h !== '#/client/dashboard')) {
+    var s = document.getElementById('splash');
+    if (s) s.remove();
+  }
+})();
+
+function launch(role, hash) {
+  var target = hash || ('#/' + role + '/dashboard');
+  var s = document.getElementById('splash');
+  if (s) {
+    s.style.transition = 'opacity .35s ease, transform .35s ease';
+    s.style.opacity = '0';
+    s.style.transform = 'scale(1.02)';
+    setTimeout(function () { s.remove(); }, 340);
+  }
+  if (location.hash === target) { window.dispatchEvent(new Event('hashchange')); }
+  else { location.hash = target; }
+}
+</script>
+</body>
+</html>

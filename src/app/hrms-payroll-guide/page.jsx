@@ -20,6 +20,8 @@ export default function HrmsPayrollGuidePage() {
           <iframe
             src="/hrms-payroll-guide/index.html"
             title="HRMS Payroll Guide"
+            allow="fullscreen"
+            allowFullScreen
             className="flex-1 min-h-0 w-full border-0 bg-white"
           />
         </main>

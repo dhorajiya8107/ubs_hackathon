@@ -23,7 +23,7 @@
 .logo{
   width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;
   border-radius:12px;background:linear-gradient(160deg,#fff,#f3f7ff);
-  box-shadow:inset 0 0 0 1px var(--line),0 4px 12px -6px rgba(37,89,214,.4);
+  box-shadow:inset 0 0 0 1px var(--line),0 4px 12px -6px rgba(0,122,255,.32);
 }
 .sidebar__brandtext{display:none;min-width:0;line-height:1.25}
 .sidebar__brandtext b{display:block;font-family:var(--display);font-size:14px;font-weight:600;
@@ -123,6 +123,10 @@
 .topbar__search input::placeholder{color:var(--ink-400)}
 
 .topbar__actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.fullscreenbtn .fs-collapse{display:none}
+.fullscreenbtn.is-active{color:var(--brand-500);border-color:var(--brand-300);background:var(--brand-50)}
+.fullscreenbtn.is-active .fs-expand{display:none}
+.fullscreenbtn.is-active .fs-collapse{display:block}
 .iconbtn{
   position:relative;width:36px;height:36px;border-radius:var(--r-sm);
   display:grid;place-items:center;color:var(--ink-500);transition:.2s var(--ease);

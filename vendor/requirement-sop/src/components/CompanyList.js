@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './CompanyList.css';
 
-const CompanyList = ({ companies, onViewCompanyHRMS, onBackToInquiries }) => {
+const CompanyList = ({ companies, onBackToInquiries }) => {
   const [searchText, setSearchText] = useState('');
 
   const filteredCompanies = companies.filter(c => 
@@ -99,16 +99,7 @@ const CompanyList = ({ companies, onViewCompanyHRMS, onBackToInquiries }) => {
             {filteredCompanies.map(company => (
               <tr key={company.id}>
                 <td className="company-name-cell">
-                  <a 
-                    href="#hrms" 
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onViewCompanyHRMS(company);
-                    }}
-                    title="Click to view HRMS platform"
-                  >
-                    {company.companyName}
-                  </a>
+                  <span>{company.companyName}</span>
                 </td>
                 <td>{company.billingName}</td>
                 <td className="org-id-cell">{company.orgId}</td>

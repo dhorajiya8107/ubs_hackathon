@@ -147,13 +147,13 @@
   text-overflow: ellipsis;
 }
 
-.company-name-cell a {
+.company-name-cell span {
   color: #1a73e8;
   font-weight: 600;
   text-decoration: none;
 }
 
-.company-name-cell a:hover {
+.company-name-cell span:hover {
   text-decoration: underline;
 }
 
@@ -304,7 +304,7 @@ input:checked + .slider:before {
 .company-table td { height: 48px; color: #333c50; }
 .company-table tbody tr { transition: background .18s ease; }
 .company-table tbody tr:hover { background: #f7fbff; }
-.company-name-cell a { color: #0077ff; }
+.company-name-cell span { color: #333c50; font-weight: 600; }
 .stage-select { height: 30px; border-color: #dfe4ee; }
 .company-pagination-footer { padding: 2px 0; }
 @media (max-width: 1100px) { .company-header-bar { align-items: flex-start; } .header-filters { justify-content: flex-start; } .overview-grid { grid-template-columns: repeat(2,1fr); } }

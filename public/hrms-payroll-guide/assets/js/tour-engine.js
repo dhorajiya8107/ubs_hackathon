@@ -206,7 +206,7 @@
     const dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
     ctx.scale(dpr, dpr);
-    const colors = ['#3b74ef', '#2559d6', '#f4566c', '#10b981', '#f59e0b', '#8b5cf6'];
+    const colors = ['#007aff', '#0e71c3', '#ff6961', '#60b158', '#ffa700', '#9a5bff'];
     const bits = Array.from({ length: 130 }, (_, i) => ({
       x: innerWidth * (i % 2 ? .28 : .72) + (i % 17 - 8) * 9,
       y: innerHeight * .42 + (i % 11 - 5) * 6,

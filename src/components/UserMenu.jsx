@@ -105,7 +105,22 @@ export default function UserMenu() {
   const out = () => { signOut(); router.push('/login'); };
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative flex items-center gap-2" ref={ref}>
+      {activeTimer && (
+        <button
+          type="button"
+          className="sw-profile-timer"
+          title={`Timer running: ${activeTimer.task.name}`}
+          aria-label="Open profile to view the active work timer"
+          onClick={() => setOpen(true)}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M12 8v4.5l3 1.8M9.5 3h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="sw-profile-timer__status" aria-hidden="true" />
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -127,21 +142,6 @@ export default function UserMenu() {
           <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       </button>
-
-      {activeTimer && (
-        <button
-          type="button"
-          className="sw-profile-timer"
-          title={`Timer running: ${activeTimer.task.name}`}
-          aria-label="Open profile to view the active work timer"
-          onClick={() => setOpen(true)}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="13" r="8" stroke="currentColor" strokeWidth="2" />
-            <path d="M12 9v4l2.5 1.5M9 2h6M12 2v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      )}
 
       {open && (
         <div className="absolute right-0 top-[42px] w-[330px] max-h-[440px] z-50 flex flex-col

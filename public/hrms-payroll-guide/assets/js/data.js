@@ -105,13 +105,13 @@
   /* -------------------------------------------------------------- SAMPLE DATA */
   const D = {
     me:{
-      name:'Kinalkumar Vaghasiya', display:'Kinal Vaghaisya', role:'WordPress Developer',
+      name:'M. Desai', display:'M. Desai', role:'Operations',
       dept:'Operations', code:'IN.01.01.1397', email:'kinal.vaghasiya@superworks.net',
       phone:'+91-9998298232', tenure:'3 Year 7 Months 14 Days', joined:'Mon 19 Dec, 2022',
       manager:'Chiron Modi', managerCode:'IN.01.01.0866', location:'Varachha (Surat)',
       company:'Ultimate Business Systems Pvt. Ltd.', dob:'15/09/1998', gender:'Male',
       marital:'Unmarried', blood:'B+', birthPlace:'Navsari', nationality:'Indian',
-      baseSalary:58000
+      baseSalary:75000
     },
 
     /* --- dashboard tiles ------------------------------------------------- */
@@ -195,16 +195,16 @@
     ],
 
     employees:[
-      ['Abhinav Mishra','Software Support Executive','+91-8401802339','Varachha (Surat)','Software Support','2 Years 2 Months','#3b74ef'],
-      ['Abinash Parida','Node Js Developer | SUPE…','+91-6354985788','Varachha (Surat)','Operations','Fresher','#f4566c'],
-      ['Ajaysinh Chavda','Software Support Executive','+91-7203058105','Ahmedabad','Software Support','1 Year 11 Months','#10b981'],
-      ['Akshay Nakrani','Video Editor and Graphic …','+91-9327026396','Varachha (Surat)','Marketing','3 Years 3 Months','#8b5cf6'],
-      ['Amidhara Dhanani','SEO Executive | SUPERW…','+91-9265412925','Varachha (Surat)','Marketing','1 Year 2 Months','#f59e0b'],
+      ['Abhinav Mishra','Software Support Executive','+91-8401802339','Varachha (Surat)','Software Support','2 Years 2 Months','#007aff'],
+      ['Abinash Parida','Node Js Developer | SUPE…','+91-6354985788','Varachha (Surat)','Operations','Fresher','#ff6961'],
+      ['Ajaysinh Chavda','Software Support Executive','+91-7203058105','Ahmedabad','Software Support','1 Year 11 Months','#60b158'],
+      ['Akshay Nakrani','Video Editor and Graphic …','+91-9327026396','Varachha (Surat)','Marketing','3 Years 3 Months','#9a5bff'],
+      ['Amidhara Dhanani','SEO Executive | SUPERW…','+91-9265412925','Varachha (Surat)','Marketing','1 Year 2 Months','#ffa700'],
       ['Amisha Rakholiya','SEO Executive | UBS0015','+91-7990280340','Varachha (Surat)','Marketing','2 Years 2 Months','#0ea5e9'],
-      ['Bhargavi Devmurari','Pre Sales Executive | SUP…','+91-9724401558','Varachha (Surat)','Sales','1 Year 8 Months','#e03e56'],
-      ['Bhavesh Chaturvedi','Technical Content Writer …','+91-8320145677','Varachha (Surat)','Marketing','4 Years 1 Month','#059669'],
-      ['Bhavesh Parate','Software Support Executive','+91-9821345612','Varachha (Surat)','Software Support','2 Years 6 Months','#7c3aed'],
-      ['Bhavisha Khatiwala','Financial Officer | IN.01.0…','+91-9033214578','Varachha (Surat)','Accounts','5 Years 2 Months','#2559d6']
+      ['Bhargavi Devmurari','Pre Sales Executive | SUP…','+91-9724401558','Varachha (Surat)','Sales','1 Year 8 Months','#e55750'],
+      ['Bhavesh Chaturvedi','Technical Content Writer …','+91-8320145677','Varachha (Surat)','Marketing','4 Years 1 Month','#4a9844'],
+      ['Bhavesh Parate','Software Support Executive','+91-9821345612','Varachha (Surat)','Software Support','2 Years 6 Months','#8146df'],
+      ['Bhavisha Khatiwala','Financial Officer | IN.01.0…','+91-9033214578','Varachha (Surat)','Accounts','5 Years 2 Months','#007aff']
     ],
 
     tickets:[
@@ -273,10 +273,10 @@
         { d:'26 Jul, 26', v:0 }, { d:'27 Jul, 26', v:38 }, { d:'28 Jul, 26', v:41 },
         { d:'29 Jul, 26', v:52 }, { d:'30 Jul, 26', v:73 }, { d:'31 Jul, 26', v:78 }, { d:'01 Aug, 26', v:0 }
       ],
-      best:[['Noah Davis',60.94,'#10b981'],['Ava wew',43.74,'#3b74ef'],['Olivia Parker',43.14,'#8b5cf6']],
-      worst:[['Ethan Miller',39.77,'#f4566c'],['Pankesh Kumar',39.97,'#f59e0b'],['Olivia Parker',43.14,'#8b5cf6']],
+      best:[['Noah Davis',60.94,'#60b158'],['Ava wew',43.74,'#007aff'],['Olivia Parker',43.14,'#9a5bff']],
+      worst:[['Ethan Miller',39.77,'#ff6961'],['Pankesh Kumar',39.97,'#ffa700'],['Olivia Parker',43.14,'#9a5bff']],
       idle:[['Ethan Miller','07 H : 46 M'],['Pankesh Kumar','07 H : 12 M'],['Noah Davis','06 H : 58 M']],
-      apps:[['Google Chrome',68,'#3b74ef'],['Visual Studio Code',54,'#8b5cf6'],['Slack',22,'#f59e0b'],['Figma',14,'#10b981'],['YouTube',9,'#f4566c']]
+      apps:[['Google Chrome',68,'#007aff'],['Visual Studio Code',54,'#9a5bff'],['Slack',22,'#ffa700'],['Figma',14,'#60b158'],['YouTube',9,'#ff6961']]
     },
 
     /* attendance calendar dots for Aug 2026 (day → colour var) */

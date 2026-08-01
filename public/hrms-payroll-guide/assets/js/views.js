@@ -61,23 +61,23 @@
       <rect x="72" y="60" width="42" height="6" rx="3" fill="#dde7f7"/>
       <rect x="72" y="76" width="50" height="6" rx="3" fill="#dde7f7"/>
       <rect x="72" y="92" width="34" height="6" rx="3" fill="#dde7f7"/>
-      <circle cx="146" cy="104" r="18" fill="#3b74ef" opacity=".12"/>
-      <path d="M139 104l5 5 9-10" fill="none" stroke="#3b74ef" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="146" cy="104" r="18" fill="#007aff" opacity=".12"/>
+      <path d="M139 104l5 5 9-10" fill="none" stroke="#007aff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>`,
     people:`<svg viewBox="0 0 200 160" aria-hidden="true">
       <ellipse cx="100" cy="144" rx="70" ry="7" fill="#e8eefa"/>
       <rect x="42" y="52" width="58" height="72" rx="6" fill="#eaf1fd" stroke="#cfe0f7" stroke-width="2"/>
       <path d="M54 70h34M54 84h26M54 98h30" stroke="#b9cff0" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="134" cy="58" r="13" fill="#f4566c" opacity=".85"/>
-      <path d="M118 124c0-11 7-19 16-19s16 8 16 19z" fill="#2559d6"/>
-      <path d="M124 88h20l6 20h-32z" fill="#f59e0b"/>
+      <circle cx="134" cy="58" r="13" fill="#ff6961" opacity=".85"/>
+      <path d="M118 124c0-11 7-19 16-19s16 8 16 19z" fill="#007aff"/>
+      <path d="M124 88h20l6 20h-32z" fill="#ffa700"/>
     </svg>`,
     calm:`<svg viewBox="0 0 200 160" aria-hidden="true">
       <ellipse cx="100" cy="142" rx="64" ry="7" fill="#e8eefa"/>
       <rect x="52" y="34" width="96" height="86" rx="10" fill="#f2f7fe" stroke="#d3e2f6" stroke-width="2"/>
       <rect x="52" y="34" width="96" height="20" rx="10" fill="#dbe8fb"/>
-      <circle cx="100" cy="88" r="22" fill="none" stroke="#3b74ef" stroke-width="3" opacity=".45"/>
-      <path d="M100 76v13l9 5" stroke="#3b74ef" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <circle cx="100" cy="88" r="22" fill="none" stroke="#007aff" stroke-width="3" opacity=".45"/>
+      <path d="M100 76v13l9 5" stroke="#007aff" stroke-width="3" stroke-linecap="round" fill="none"/>
     </svg>`
   };
 
@@ -106,9 +106,9 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
       <defs>
         <linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#5b8ef8"/><stop offset="100%" stop-color="#2559d6"/></linearGradient>
+          <stop offset="0%" stop-color="#5caaff"/><stop offset="100%" stop-color="#007aff"/></linearGradient>
         <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fb7185"/><stop offset="100%" stop-color="#e03e56"/></linearGradient>
+          <stop offset="0%" stop-color="#ff8a84"/><stop offset="100%" stop-color="#ff6961"/></linearGradient>
       </defs>${g}${bars}</svg>`;
   }
 
@@ -280,7 +280,7 @@
             body: barChart([{d:'Paid',v:2.5},{d:'Sick',v:3},{d:'Comp',v:1},{d:'LWP',v:1},{d:'Penalty',v:1}], { max:4 }) })}
           ${card({ title:'Team on leave this week', icon:'users', tour:'lvteam',
             body:`<div class="grid" style="gap:8px">${[['Amisha Rakholiya','Paid Leave','Mon 03 Aug','#0ea5e9'],
-              ['Bhavesh Parate','Sick Leave','Tue 04 Aug','#10b981'],['Akshay Nakrani','Comp-Off','Thu 06 Aug','#8b5cf6']]
+              ['Bhavesh Parate','Sick Leave','Tue 04 Aug','#60b158'],['Akshay Nakrani','Comp-Off','Thu 06 Aug','#9a5bff']]
               .map(([n, ty, dt, c]) => `<div class="activity__i"><span class="mini-av" style="--ac:${c}">${n[0]}</span>
                 <span><b style="font-size:13px">${n}</b><span>${ty} · ${dt}</span></span>
                 ${badge('Approved','mint')}</div>`).join('')}</div>` })}
@@ -477,9 +477,9 @@
         ${card({ title:'Organization Tree', icon:'users', tour:'orgtree',
           right:`<button class="chipbtn">${ic('down')} Export</button>`,
           body:`<div style="display:grid;gap:14px;justify-items:center;padding:8px 0">
-            ${[['Chiron Modi','Managing Director','#2559d6'],
-               ['Divyabharti Baraskar','HR & Payroll Head','#8b5cf6'],
-               ['Kinalkumar Vaghasiya','WordPress Developer · You','#10b981']]
+            ${[['Chiron Modi','Managing Director','#007aff'],
+               ['Divyabharti Baraskar','HR & Payroll Head','#9a5bff'],
+               ['Kinalkumar Vaghasiya','WordPress Developer · You','#60b158']]
               .map(([n, r, c], i) => `
                 ${i ? `<span style="width:2px;height:22px;background:var(--line)"></span>` : ''}
                 <div class="activity__i" style="width:min(420px,100%);border-color:${c}33">
@@ -702,14 +702,14 @@
                 repeating-linear-gradient(90deg,#eef3fb 0 1px,transparent 1px 46px),#f8fbff">
             <svg viewBox="0 0 600 440" style="position:absolute;inset:0;width:100%;height:100%">
               <path d="M70 360 C150 330 170 250 250 240 S380 210 400 140 470 110 520 90"
-                fill="none" stroke="#3b74ef" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 8">
+                fill="none" stroke="#007aff" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 8">
                 <animate attributeName="stroke-dashoffset" from="34" to="0" dur="1.1s" repeatCount="indefinite"/>
               </path>
               ${[[70,360,'09:17 AM','Clock In · Varachha'],[250,240,'11:40 AM','Client visit · Adajan'],
                  [400,140,'02:05 PM','Vendor · Piplod'],[520,90,'06:18 PM','Clock Out · Office']]
                 .map(([x, y, tm, lb], i) => `
-                  <g><circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="${i === 3 ? '#f4566c' : '#2559d6'}" stroke-width="3"/>
-                  <circle cx="${x}" cy="${y}" r="5" fill="${i === 3 ? '#f4566c' : '#2559d6'}"/>
+                  <g><circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="${i === 3 ? '#ff6961' : '#007aff'}" stroke-width="3"/>
+                  <circle cx="${x}" cy="${y}" r="5" fill="${i === 3 ? '#ff6961' : '#007aff'}"/>
                   <text x="${x + 20}" y="${y - 2}" font-size="12" font-weight="700" fill="#1b2438">${tm}</text>
                   <text x="${x + 20}" y="${y + 13}" font-size="11" fill="#64748b">${lb}</text></g>`).join('')}
             </svg>
@@ -807,9 +807,9 @@
                   <div class="spacer"></div><button class="btn btn--primary">Post</button></div>
               </div></div>` })}
           ${[['Divyabharti Baraskar','HR & Payroll Head','2 h',
-              'Reminder: Form 12BB proof submission window closes on 20 Aug 2026. Upload rent receipts and LIC premium proofs under Payroll → My Form 12BB.','#8b5cf6',12,4],
+              'Reminder: Form 12BB proof submission window closes on 20 Aug 2026. Upload rent receipts and LIC premium proofs under Payroll → My Form 12BB.','#9a5bff',12,4],
              ['Chiron Modi','Managing Director','Yesterday',
-              'Congratulations to the Hackathon team — 14 hours of pure build energy on Friday. The city-wise wages module ships this sprint. 🚀','#2559d6',48,9]]
+              'Congratulations to the Hackathon team — 14 hours of pure build energy on Friday. The city-wise wages module ships this sprint. 🚀','#007aff',48,9]]
             .map(([n, r, tm, body, c, likes, cm]) => card({ tour:'', title:undefined,
               body:`<div style="display:flex;gap:11px">
                 <span class="mini-av" style="--ac:${c};width:38px;height:38px;font-size:13px">${n[0]}</span>
@@ -946,7 +946,7 @@
           ${card({ title:'Last 7 Days Productivity Trend', icon:'chart', tour:'wdtrend',
             body: barChart(D.diary.trend.map(x => ({
               d: x.d.slice(0, 6), v: x.v,
-              c: x.v > 60 ? 'url(#bg1)' : x.v > 40 ? '#f59e0b' : '#f4566c'
+              c: x.v > 60 ? 'url(#bg1)' : x.v > 40 ? '#ffa700' : '#ff6961'
             })), { max:100, fmt:v => Math.round(v) + '%' }) })}
           ${card({ title:'Recent Work Diary Screenshots', icon:'monitor', tour:'wdshots',
             right:`<a class="link" href="#">View all ${ic('swap','ic--sm')}</a>`,

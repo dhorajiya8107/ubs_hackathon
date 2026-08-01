@@ -24,7 +24,7 @@ const STEPS = [
 export function TopBar() {
   return (
     <header className="sw-topbar bg-white border-b border-sw-border flex-shrink-0">
-      <div className="pl-5 pr-12 h-[61px] flex items-center gap-4">
+      <div className="px-5 h-[61px] flex items-center gap-4">
         <Logo />
         <div className="flex-1" />
         <NotificationBell />
@@ -41,12 +41,35 @@ const RECORD_LINKS = [
   { href: '/profiles', label: 'Mapping profiles' },
 ];
 
+const SUPPORT_LINKS = [
+  { screen: 'client/dashboard', label: 'Dashboard' },
+  { screen: 'client/tickets', label: 'My tickets' },
+  { screen: 'client/meetings', label: 'Meetings' },
+  { screen: 'client/implementation', label: 'Implementation' },
+  { screen: 'client/kb', label: 'Knowledge base' },
+  { screen: 'client/downloads', label: 'Downloads' },
+  { screen: 'client/notifications', label: 'Notifications' },
+  { screen: 'client/profile', label: 'Profile' },
+];
+
 /**
  * The product's side menu: a group row with a rotating chevron over an inner
  * list, active state marked by a 3px blue bar rather than a filled row.
  * Structure and classes follow hrms/src/app-hrms/common/side-menu/index.jsx.
  */
-function MenuGroup({ name, active, open, count, onToggle, children }) {
+function RailIcon({ type }) {
+  const icon = {
+    requirements: <><rect x="5" y="4" width="14" height="16" rx="1"/><path d="M9 4V2h6v2M8 9h8M8 13h8M8 17h5"/></>,
+    onboarding: <><circle cx="12" cy="8" r="3"/><path d="M6 20c.5-4 2.5-6 6-6s5.5 2 6 6"/></>,
+    import: <><path d="M12 3v12M8 11l4 4 4-4M5 20h14"/></>,
+    records: <><path d="M4 7h16v13H4zM7 4h10v3M8 11h8M8 15h6"/></>,
+    guide: <><path d="M4 5c3-1 5.7-.5 8 1.5V21c-2.3-2-5-2.5-8-1.5zM20 5c-3-1-5.7-.5-8 1.5V21c2.3-2 5-2.5 8-1.5z"/></>,
+    support: <><path d="M4 13a8 8 0 0 1 16 0M4 13v5h3v-5zM17 13v5h3v-5zM17 20h-4"/></>,
+  }[type];
+  return <span className="u_rail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{icon}</svg></span>;
+}
+
+function MenuGroup({ name, railLabel = name, icon, active, open, count, onToggle, children }) {
   return (
     <li
       className={
@@ -55,9 +78,11 @@ function MenuGroup({ name, active, open, count, onToggle, children }) {
         (open ? ' u_sidemenu-item-open' : '')
       }
     >
-      <div className="u_sidemenu-item" onClick={onToggle}>
+      <div className="u_sidemenu-item" onClick={onToggle} title={name}>
+        <RailIcon type={icon} />
         <p>
-          {name}
+          <span className="u_sidemenu-label-full">{name}</span>
+          <span className="u_sidemenu-label-rail">{railLabel}</span>
           {count > 0 && <span className="u_sidemenu-item-count">{count}</span>}
         </p>
       </div>
@@ -74,12 +99,12 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
   const onRecord = RECORD_LINKS.some((l) => l.href === pathname);
 
   const [open, setOpen] = useState(() => ({
-    requirements: true,
-    import: true,
-    records: true,
-    onboarding: true,
-    payrollGuide: true,
-    support: true,
+    requirements: false,
+    import: false,
+    records: false,
+    onboarding: false,
+    payrollGuide: false,
+    support: false,
   }));
   const toggle = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
@@ -88,6 +113,8 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
       <ul className="u_sidemenu">
         <MenuGroup
           name="Requirement Gathering SOP & Standardisation"
+          railLabel="Requirements"
+          icon="requirements"
           active={pathname.startsWith('/requirement-gathering')}
           open={open.requirements}
           onToggle={() => toggle('requirements')}
@@ -102,6 +129,7 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
 
         <MenuGroup
           name="Onboarding"
+          icon="onboarding"
           active={pathname === '/implementation'}
           open={open.onboarding}
           onToggle={() => toggle('onboarding')}
@@ -113,6 +141,7 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
 
         <MenuGroup
           name="Import"
+          icon="import"
           active={onImportRoute}
           open={open.import}
           count={onImportRoute ? step : 0}
@@ -154,6 +183,7 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
 
         <MenuGroup
           name="Records"
+          icon="records"
           active={onRecord}
           open={open.records}
           onToggle={() => toggle('records')}
@@ -167,6 +197,8 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
 
         <MenuGroup
           name="HRMS Payroll Guide"
+          railLabel="HRMS & Payroll"
+          icon="guide"
           active={pathname === '/hrms-payroll-guide'}
           open={open.payrollGuide}
           onToggle={() => toggle('payrollGuide')}
@@ -178,13 +210,22 @@ export function SideNav({ step = 1, onGoStep, hasFile }) {
 
         <MenuGroup
           name="Support"
+          railLabel="Support"
+          icon="support"
           active={pathname === '/support-sync'}
           open={open.support}
           onToggle={() => toggle('support')}
         >
-          <li className={pathname === '/support-sync' ? 'u_sidemenu-item-list-active' : ''}>
-            <Link href="/support-sync" className="block">SupportSync 360</Link>
-          </li>
+          {SUPPORT_LINKS.map((link, index) => (
+            <li
+              key={link.screen}
+              className={pathname === '/support-sync' && index === 0 ? 'u_sidemenu-item-list-active' : ''}
+            >
+              <Link href={`/support-sync?screen=${link.screen}`} className="block">
+                {link.label}
+              </Link>
+            </li>
+          ))}
         </MenuGroup>
       </ul>
     </nav>

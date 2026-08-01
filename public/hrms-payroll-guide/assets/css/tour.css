@@ -146,7 +146,7 @@
 }
 .tbtn .ic{width:15px;height:15px;stroke-width:2.1}
 .tbtn--solid{background:linear-gradient(180deg,var(--brand-500),var(--brand-600));color:#fff;box-shadow:var(--sh-brand)}
-.tbtn--solid:hover{transform:translateY(-1px);box-shadow:0 18px 30px -12px rgba(37,89,214,.75)}
+.tbtn--solid:hover{transform:translateY(-1px);box-shadow:0 18px 30px -12px rgba(0,122,255,.62)}
 .tbtn--solid:active{transform:translateY(0) scale(.98)}
 .tbtn--quiet{background:var(--ink-100);color:var(--ink-600)}
 .tbtn--quiet:hover{background:var(--ink-200);color:var(--ink-900)}
@@ -179,7 +179,7 @@
 .wel{padding:0 0 22px}
 .wel__top{
   position:relative;padding:30px 30px 26px;border-radius:24px 24px 0 0;overflow:hidden;
-  background:radial-gradient(120% 130% at 12% -10%,#2559d6 0%,#0f1729 68%);color:#fff;
+  background:radial-gradient(120% 130% at 12% -10%,#007aff 0%,#0f1729 68%);color:#fff;
 }
 .wel__top::before{
   content:'';position:absolute;inset:0;opacity:.3;
@@ -209,7 +209,7 @@
 .wel__cta .tbtn{height:42px;padding:0 20px;font-size:13.5px;border-radius:12px}
 .wel__cta .muted{margin-left:auto;font-size:11.5px}
 
-.done__top{background:radial-gradient(120% 130% at 12% -10%,#059669 0%,#064e3b 70%)}
+.done__top{background:radial-gradient(120% 130% at 12% -10%,#60b158 0%,#285d25 70%)}
 .done__stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:4px}
 .done__s{text-align:center;padding:14px 8px;border-radius:14px;background:var(--ink-50);
   box-shadow:inset 0 0 0 1px var(--line-soft)}
@@ -271,7 +271,7 @@
   display:flex;align-items:center;gap:9px;height:48px;padding:0 18px 0 15px;
   border-radius:99px;color:#fff;font-size:13px;font-weight:700;letter-spacing:.01em;
   background:linear-gradient(135deg,var(--brand-500),var(--brand-700) 60%,var(--grape-600));
-  box-shadow:0 18px 38px -14px rgba(37,89,214,.8),0 0 0 1px rgba(255,255,255,.16) inset;
+  box-shadow:0 18px 38px -14px rgba(0,122,255,.65),0 0 0 1px rgba(255,255,255,.16) inset;
   transition:transform .3s var(--spring),box-shadow .3s var(--ease);
 }
 .launcher::before{

@@ -254,6 +254,32 @@
 
   /* ============================================================== WIRING */
   $('#openGuide').addEventListener('click', openDrawer);
+  const fullscreenButton = $('#fullscreenToggle');
+  const fullscreenElement = () => d.fullscreenElement || d.webkitFullscreenElement;
+  const paintFullscreen = () => {
+    const active = Boolean(fullscreenElement());
+    fullscreenButton.classList.toggle('is-active', active);
+    fullscreenButton.setAttribute('aria-pressed', String(active));
+    fullscreenButton.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+    fullscreenButton.title = active ? 'Exit fullscreen' : 'Enter fullscreen';
+  };
+  fullscreenButton.addEventListener('click', async () => {
+    try {
+      if (fullscreenElement()) {
+        if (d.exitFullscreen) await d.exitFullscreen();
+        else if (d.webkitExitFullscreen) d.webkitExitFullscreen();
+      } else {
+        const root = d.documentElement;
+        if (root.requestFullscreen) await root.requestFullscreen();
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+        else throw new Error('Fullscreen API unavailable');
+      }
+    } catch (error) {
+      toast(`${ic('lock')} <span><b>Fullscreen unavailable</b><i>Your browser blocked this request. Allow fullscreen and try again.</i></span>`, 'amber');
+    }
+  });
+  d.addEventListener('fullscreenchange', paintFullscreen);
+  d.addEventListener('webkitfullscreenchange', paintFullscreen);
   $('#drawerClose').addEventListener('click', closeDrawer);
   $('#drawer').addEventListener('click', (e) => { if (e.target.id === 'drawer') closeDrawer(); });
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') hideModal(); });
