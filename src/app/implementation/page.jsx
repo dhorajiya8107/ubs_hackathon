@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { Button, Card, Tag, Alert, Stat, Spinner, InputField, SelectField, toast } from '@/components/ui';
+import { Button, Tag, Alert, Stat, Spinner, InputField, SelectField, toast } from '@/components/ui';
 import { TopBar, SideNav, ContentHeader, ContentBody, FilterBar, FilterSelect } from '@/components/Shell';
 import {
   STAGES, TOTAL_TASKS, RESPONSIBILITIES, SUBSCRIPTION_PRODUCTS,
