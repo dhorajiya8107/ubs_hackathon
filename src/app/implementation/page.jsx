@@ -1,0 +1,394 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
+import { Button, Card, Tag, Alert, Stat, Spinner } from '@/components/ui';
+import { TopBar, SideNav, ContentHeader, ContentBody, FilterBar, FilterSelect } from '@/components/Shell';
+import {
+  STAGES, TOTAL_TASKS, RESPONSIBILITIES, SUBSCRIPTION_PRODUCTS,
+  blankPlan, planStats, planToRows,
+} from '@/lib/implementation';
+import { savePlan, subscribePlans, getMode } from '@/lib/db';
+
+/**
+ * Implementation plan — the "Estimated Implementation Plan" sheet, in-product.
+ *
+ * Progress and slippage are DERIVED from the completion dates rather than typed
+ * into a Remarks column, which is the whole point: the tracker can finally see
+ * the thing it tracks.
+ */
+export default function ImplementationPage() {
+  const [plans, setPlans] = useState(null);
+  const [plan, setPlan] = useState(blankPlan);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [stageFilter, setStageFilter] = useState('');
+  const [mode, setMode] = useState(getMode);
+
+  const flash = (m) => { setToast(m); setTimeout(() => setToast(null), 2600); };
+
+  useEffect(() => {
+    const unsub = subscribePlans((rows) => { setPlans(rows); setMode(getMode()); });
+    return () => unsub();
+  }, []);
+
+  const stats = useMemo(() => planStats(plan), [plan]);
+
+  const setField = (k, v) => setPlan((p) => ({ ...p, [k]: v }));
+
+  const setTask = useCallback((stageId, name, patch) => {
+    setPlan((p) => ({
+      ...p,
+      tasks: p.tasks.map((t) =>
+        t.stageId === stageId && t.name === name ? { ...t, ...patch } : t
+      ),
+    }));
+  }, []);
+
+  const setContact = (i, patch) =>
+    setPlan((p) => ({
+      ...p,
+      contacts: p.contacts.map((c, idx) => (idx === i ? { ...c, ...patch } : c)),
+    }));
+
+  const addContact = () =>
+    setPlan((p) => ({
+      ...p,
+      contacts: [...p.contacts, { name: '', organization: '', responsibility: 'POC', designation: '', mobile: '', email: '' }],
+    }));
+
+  const removeContact = (i) =>
+    setPlan((p) => ({ ...p, contacts: p.contacts.filter((_, idx) => idx !== i) }));
+
+  /** Fill every blank expected date in a stage from one date. */
+  const setStageDate = (stageId, date) =>
+    setPlan((p) => ({
+      ...p,
+      tasks: p.tasks.map((t) => (t.stageId === stageId ? { ...t, expectedDate: date } : t)),
+    }));
+
+  const markStageDone = (stageId, date) =>
+    setPlan((p) => ({
+      ...p,
+      tasks: p.tasks.map((t) => (t.stageId === stageId ? { ...t, completionDate: date } : t)),
+    }));
+
+  const onSave = async () => {
+    if (!plan.companyName.trim()) return flash('Company name is required');
+    setSaving(true);
+    try {
+      const saved = await savePlan(plan);
+      setPlan(saved);
+      setMode(getMode());
+      flash(mode.mode === 'firestore' ? 'Plan saved to Firestore' : 'Plan saved locally');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const onExport = () => {
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(planToRows(plan));
+    ws['!cols'] = [{ wch: 34 }, { wch: 52 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 26 }];
+    XLSX.utils.book_append_sheet(wb, ws, 'Implementation Plan');
+    XLSX.writeFile(wb, `implementation-plan-${(plan.companyName || 'client').replace(/\s+/g, '-').toLowerCase()}.xlsx`);
+    flash('Exported to Excel');
+  };
+
+  const visibleStages = stageFilter
+    ? stats.byStage.filter((s) => s.id === stageFilter)
+    : stats.byStage;
+
+  return (
+    <>
+      <TopBar mode={mode} />
+      <div className="sw-shell">
+        <SideNav step={0} hasFile={false} />
+        <div className="sw-content">
+          <ContentHeader
+            count={`${stats.done}/${stats.total}`}
+            noun="tasks complete"
+            sub={
+              plan.companyName
+                ? `${plan.companyName}${stats.worstSlip > 0 ? ` · slipped ${stats.worstSlip} day${stats.worstSlip > 1 ? 's' : ''}` : ''}`
+                : 'Five gated meetings, 36 tasks — tracked in the product instead of a spreadsheet'
+            }
+          >
+            <Button variant="white" onClick={onExport}>Export to Excel</Button>
+            <Button onClick={onSave} disabled={saving}>
+              {saving ? <><Spinner /> Saving</> : 'Save plan'}
+            </Button>
+          </ContentHeader>
+
+          <ContentBody padded={false}>
+            <div className="p-5 space-y-5">
+              <Alert tone={stats.worstSlip > 0 ? 'warn' : 'info'}>
+                <span className="font-black">{stats.worstSlip > 0 ? '⚠' : 'ⓘ'}</span>
+                <div>
+                  {stats.worstSlip > 0 ? (
+                    <>
+                      Worst stage is <b>{stats.worstSlip} day{stats.worstSlip > 1 ? 's' : ''} late</b>.
+                      {stats.projectedDays != null && (
+                        <> Projected duration <b>{stats.projectedDays} days</b> against a planned {stats.plannedDays}.</>
+                      )}
+                    </>
+                  ) : (
+                    <>Progress is <b>derived from completion dates</b>, not typed into a remarks column — so it cannot drift from reality.</>
+                  )}
+                </div>
+              </Alert>
+
+              <div className="grid gap-4 sm:grid-cols-4">
+                <Stat value={`${stats.percent}%`} label="Complete" tone="blue" />
+                <Stat value={`${stats.done}/${TOTAL_TASKS}`} label="Tasks done" />
+                <Stat value={stats.worstSlip} label="Days slipped" tone={stats.worstSlip > 0 ? 'red' : 'green'} />
+                <Stat value={plans?.length ?? '—'} label="Saved plans" />
+              </div>
+
+              {/* ---------------------------------------------- plan header */}
+              <Card className="p-5">
+                <h3 className="text-[16px] leading-[18px] font-bold text-sw-title mb-4">Plan details</h3>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <Field label="Company name" required>
+                    <input
+                      value={plan.companyName}
+                      onChange={(e) => setField('companyName', e.target.value)}
+                      placeholder="e.g. Acme Industries Pvt Ltd"
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Start date">
+                    <input type="date" value={plan.startDate}
+                      onChange={(e) => setField('startDate', e.target.value)} className={inputCls} />
+                  </Field>
+                  <Field label="Expected completion">
+                    <input type="date" value={plan.expectedCompletionDate}
+                      onChange={(e) => setField('expectedCompletionDate', e.target.value)} className={inputCls} />
+                  </Field>
+                  <Field label="Planned duration">
+                    <div className="h-[34px] flex items-center text-[14px] font-bold text-sw-title">
+                      {stats.plannedDays != null ? `${stats.plannedDays} days` : '—'}
+                    </div>
+                  </Field>
+                </div>
+
+                <div className="mt-4">
+                  <div className={labelCls}>Subscription products</div>
+                  <div className="flex gap-2 flex-wrap">
+                    {SUBSCRIPTION_PRODUCTS.map((p) => {
+                      const on = plan.products.includes(p);
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() =>
+                            setField('products', on ? plan.products.filter((x) => x !== p) : [...plan.products, p])
+                          }
+                          className={
+                            'h-[30px] px-3 rounded-[3px] border text-[12px] font-bold transition ' +
+                            (on
+                              ? 'border-sw-blue bg-sw-blue text-white'
+                              : 'border-sw-darkborder bg-white text-sw-font hover:border-sw-blue hover:text-sw-blue')
+                          }
+                        >
+                          {p}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </Card>
+
+              {/* ------------------------------------------------- contacts */}
+              <Card className="overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-sw-border flex items-center justify-between">
+                  <h3 className="text-[16px] leading-[18px] font-bold text-sw-title">Team &amp; points of contact</h3>
+                  <Button variant="white" onClick={addContact}>Add contact</Button>
+                </div>
+                <div className="sw-table sw-table--nowrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        {['Name', 'Organization', 'Responsibility', 'Designation', 'Mobile #', 'Email', ''].map((h) => (
+                          <th key={h}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {plan.contacts.map((c, i) => (
+                        <tr key={i}>
+                          <td><input value={c.name} onChange={(e) => setContact(i, { name: e.target.value })} className={cellCls} placeholder="Full name" /></td>
+                          <td><input value={c.organization} onChange={(e) => setContact(i, { organization: e.target.value })} className={cellCls} /></td>
+                          <td>
+                            <select value={c.responsibility} onChange={(e) => setContact(i, { responsibility: e.target.value })} className={cellSelectCls}>
+                              {RESPONSIBILITIES.map((r) => <option key={r} value={r}>{r}</option>)}
+                            </select>
+                          </td>
+                          <td><input value={c.designation} onChange={(e) => setContact(i, { designation: e.target.value })} className={cellCls} /></td>
+                          <td><input value={c.mobile} onChange={(e) => setContact(i, { mobile: e.target.value })} className={cellCls} /></td>
+                          <td><input value={c.email} onChange={(e) => setContact(i, { email: e.target.value })} className={cellCls} /></td>
+                          <td className="text-right">
+                            <button onClick={() => removeContact(i)} className="text-[12px] font-bold text-sw-red hover:underline">
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            </div>
+
+            {/* ---------------------------------------------------- tasks */}
+            <FilterBar>
+              <FilterSelect
+                value={stageFilter}
+                onChange={setStageFilter}
+                label="All stages"
+                options={stats.byStage.map((s) => ({
+                  value: s.id,
+                  label: `${s.name} (${s.done}/${s.total})`,
+                }))}
+              />
+              {stageFilter && (
+                <Button variant="link" onClick={() => setStageFilter('')}>Clear</Button>
+              )}
+              <span className="text-[12px] font-semibold text-sw-font ml-auto">
+                {stats.done} of {stats.total} tasks complete
+              </span>
+            </FilterBar>
+
+            {visibleStages.map((stage) => (
+              <div key={stage.id} className="border-b border-sw-border last:border-0">
+                <div className="px-5 py-3 bg-sw-bg flex items-center gap-3 flex-wrap">
+                  <span className="font-bold text-sw-title text-[14px]">{stage.name}</span>
+                  <Tag tone={stage.status === 'done' ? 'done' : stage.status === 'partial' ? 'partial' : 'none'}>
+                    {stage.done}/{stage.total}
+                  </Tag>
+                  <Tag tone="info">{stage.kind}</Tag>
+                  {stage.slipDays > 0 && <Tag tone="error">+{stage.slipDays}d late</Tag>}
+
+                  <div className="ml-auto flex items-center gap-2 flex-wrap">
+                    <label className="text-[12px] font-semibold text-sw-font">Set expected</label>
+                    <input type="date" onChange={(e) => e.target.value && setStageDate(stage.id, e.target.value)}
+                      className="h-[30px] text-[12px] border border-sw-darkborder rounded-[3px] px-2 bg-white" />
+                    <label className="text-[12px] font-semibold text-sw-font">Mark done</label>
+                    <input type="date" onChange={(e) => e.target.value && markStageDone(stage.id, e.target.value)}
+                      className="h-[30px] text-[12px] border border-sw-darkborder rounded-[3px] px-2 bg-white" />
+                  </div>
+                </div>
+
+                <div className="sw-table sw-table--nowrap sw-table--hover">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style={{ minWidth: 420 }}>Particulars</th>
+                        <th>Expected date</th>
+                        <th>Completion date</th>
+                        <th>Participants</th>
+                        <th>Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stage.tasks.map((t) => (
+                        <tr key={t.name}>
+                          <td>
+                            <div className="flex items-center gap-2.5">
+                              <span className={
+                                'w-[18px] h-[18px] rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ' +
+                                (t.completionDate ? 'bg-sw-green text-white' : 'bg-sw-border text-sw-font')
+                              }>
+                                {t.completionDate ? '✓' : ''}
+                              </span>
+                              <span className={t.completionDate ? 'text-sw-title font-semibold' : ''}>{t.name}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <input type="date" value={t.expectedDate}
+                              onChange={(e) => setTask(stage.id, t.name, { expectedDate: e.target.value })}
+                              className={cellDateCls} />
+                          </td>
+                          <td>
+                            <input type="date" value={t.completionDate}
+                              onChange={(e) => setTask(stage.id, t.name, { completionDate: e.target.value })}
+                              className={cellDateCls} />
+                          </td>
+                          <td>
+                            <input value={t.participant} placeholder="—"
+                              onChange={(e) => setTask(stage.id, t.name, { participant: e.target.value })}
+                              className={cellCls} />
+                          </td>
+                          <td>
+                            <input value={t.remarks} placeholder={t.completionDate ? 'Done' : '—'}
+                              onChange={(e) => setTask(stage.id, t.name, { remarks: e.target.value })}
+                              className={cellCls} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+
+            {/* ------------------------------------------- saved plans */}
+            {plans?.length > 0 && (
+              <div className="p-5">
+                <h3 className="text-[16px] leading-[18px] font-bold text-sw-title mb-3">Saved plans</h3>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {plans.map((p) => {
+                    const s = planStats(p);
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => { setPlan(p); flash(`Loaded ${p.companyName}`); }}
+                        className="text-left rounded-[5px] border border-sw-border bg-white px-4 py-3 hover:border-sw-blue transition"
+                      >
+                        <div className="font-bold text-sw-title text-[14px] truncate">{p.companyName || 'Untitled'}</div>
+                        <div className="text-[12px] mt-1 flex items-center gap-2 flex-wrap">
+                          <Tag tone={s.percent === 100 ? 'done' : 'partial'}>{s.percent}%</Tag>
+                          <span>{s.done}/{s.total} tasks</span>
+                          {s.worstSlip > 0 && <Tag tone="error">+{s.worstSlip}d</Tag>}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </ContentBody>
+        </div>
+      </div>
+
+      {toast && (
+        <div className="fixed bottom-6 right-6 bg-sw-title text-white px-5 py-3.5 rounded-lg font-semibold text-sm shadow-xl sw-rise z-50">
+          {toast}
+        </div>
+      )}
+    </>
+  );
+}
+
+const inputCls =
+  'h-[34px] w-full px-2.5 text-[14px] font-semibold text-sw-title border border-sw-darkborder ' +
+  'rounded-[3px] bg-white focus:outline-none focus:border-sw-blue';
+const labelCls = 'text-[12px] font-semibold text-sw-font mb-1.5';
+const cellCls =
+  'w-full min-w-[120px] bg-transparent outline-none text-[14px] focus:ring-1 focus:ring-sw-blue rounded px-1 py-0.5';
+const cellDateCls =
+  'bg-transparent outline-none text-[13px] focus:ring-1 focus:ring-sw-blue rounded px-1 py-0.5';
+const cellSelectCls =
+  'text-[13px] font-semibold text-sw-title border border-sw-darkborder rounded-[3px] px-1.5 py-1 bg-white';
+
+function Field({ label, required, children }) {
+  return (
+    <div>
+      <div className={labelCls}>
+        {label}
+        {required && <span className="text-sw-red"> *</span>}
+      </div>
+      {children}
+    </div>
+  );
+}

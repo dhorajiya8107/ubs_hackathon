@@ -1,26 +1,127 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ==========================================================================
+   Superworks design tokens — values read from framework/scss/_variable.scss
+   ========================================================================== */
+@theme {
+  --color-sw-bg:          #f5f6fa;
+  --color-sw-surface:     #ffffff;
+  --color-sw-thead:       #fafafb;
+  --color-sw-row:         #f8f9ff;
+
+  --color-sw-title:       #1e2538;
+  --color-sw-font:        #73788b;
+  --color-sw-darkfont:    #5d6372;
+  --color-sw-lightfont:   #c7c7c7;
+
+  --color-sw-blue:        #007aff;
+  --color-sw-darkblue:    #0e71c3;
+  --color-sw-cornblue:    #5caaff;
+  --color-sw-lightblue:   #f3f9ff;
+  --color-sw-green:       #60b158;
+  --color-sw-orange:      #ffa700;
+  --color-sw-red:         #ff6961;
+  --color-sw-purple:      #9a5bff;
+
+  --color-sw-border:      #e8eaf2;
+  --color-sw-darkborder:  #d6d9e5;
+
+  --font-sans: Mulish, 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+html { -webkit-text-size-adjust: 100%; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--color-sw-bg);
+  color: var(--color-sw-font);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;              /* Superworks body copy is 500, not 400 */
+  -webkit-font-smoothing: antialiased;
 }
+
+h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 800; }
+
+/* ==========================================================================
+   Product-accurate components.
+
+   Values transcribed from the real stylesheets rather than eyeballed:
+     hrms/src/styles/components/_table.scss
+     hrms/src/styles/app/settings/_settings.scss
+     hrms/src/styles/common/_company-onboard-layout.scss
+   ========================================================================== */
+
+/* --- shell: .u_settings-layout / -left-sidebar / -content ---------------- */
+.sw-shell        { display: flex; flex: 1; min-height: 0; }
+.sw-sidebar      { width: 270px; flex-shrink: 0; background: var(--color-sw-bg); overflow-y: auto; }
+.sw-content      { flex: 1; min-width: 0; display: flex; flex-direction: column;
+                   background: #fff; border-left: 1px solid var(--color-sw-border); }
+
+/* --- .u_content-header: height 61px, padding 10px 20px ------------------- */
+.sw-content-header {
+  min-height: 61px; padding: 10px 20px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  border-bottom: 1px solid var(--color-sw-border); background: #fff;
+}
+.sw-content-header h5 { font-size: 16px; line-height: 18px; font-weight: 700; }
+.sw-content-header h5 span { color: var(--color-sw-font); font-weight: 600; }
+
+/* --- .u_table-resource --------------------------------------------------- */
+.sw-table { display: block; width: 100%; -webkit-overflow-scrolling: touch; overflow-x: auto; }
+.sw-table table { width: 100%; position: relative; border-collapse: separate; border-spacing: 0; }
+
+.sw-table td,
+.sw-table th {
+  font: 500 14px/16px var(--font-sans);
+  color: var(--color-sw-font);
+  padding: 5px 20px;
+  text-align: left;
+}
+.sw-table--nowrap th, .sw-table--nowrap td { white-space: nowrap; }
+
+.sw-table thead th {
+  position: sticky; top: 0; z-index: 1;
+  height: 45px;
+  background: var(--color-sw-thead);
+  border-top: 1px solid var(--color-sw-border);
+  border-bottom: 1px solid var(--color-sw-border);
+  color: var(--color-sw-title);
+  font-weight: 600;
+}
+.sw-table tbody tr { background: #fff; }
+.sw-table--hover tbody tr:hover { background: var(--color-sw-row); }
+.sw-table tbody td { border-bottom: 1px solid var(--color-sw-border); height: 48px; }
+.sw-table--sticky-first th:first-child,
+.sw-table--sticky-first td:first-child { position: sticky; left: 0; z-index: 2; background: inherit; }
+.sw-table--sticky-first thead th:first-child { z-index: 3; background: var(--color-sw-thead); }
+
+/* --- side menu ----------------------------------------------------------- */
+.sw-nav-label { font-size: 11px; font-weight: 800; letter-spacing: .1em;
+                text-transform: uppercase; color: var(--color-sw-lightfont);
+                padding: 16px 20px 6px; }
+.sw-nav-item  { display: flex; align-items: center; gap: 10px;
+                padding: 10px 20px; font-size: 14px; font-weight: 600;
+                color: var(--color-sw-font); cursor: pointer; border-left: 3px solid transparent; }
+.sw-nav-item:hover        { background: var(--color-sw-lightblue); }
+.sw-nav-item.is-active    { background: #fff; color: var(--color-sw-blue);
+                            border-left-color: var(--color-sw-blue); font-weight: 700; }
+.sw-nav-item.is-disabled  { opacity: .45; cursor: default; }
+.sw-nav-item.is-disabled:hover { background: transparent; }
+.sw-nav-dot   { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+                display: flex; align-items: center; justify-content: center;
+                font-size: 11px; font-weight: 800;
+                background: var(--color-sw-border); color: var(--color-sw-font); }
+.sw-nav-dot.is-done    { background: var(--color-sw-green); color: #fff; }
+.sw-nav-dot.is-current { background: var(--color-sw-blue); color: #fff; }
+
+/* thin, recessive scrollbars */
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--color-sw-darkborder); border-radius: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes sw-spin { to { transform: rotate(360deg); } }
+.sw-spin { animation: sw-spin .7s linear infinite; }
+
+@keyframes sw-rise { from { opacity: 0; transform: translateY(8px); } }
+.sw-rise { animation: sw-rise .25s ease both; }
