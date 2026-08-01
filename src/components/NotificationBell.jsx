@@ -20,6 +20,8 @@ import { toast } from '@/components/ui';
  * it escalates.
  */
 
+const TOAST_ID = 'sw-reminders';
+
 const TONE = {
   info:  { dot: 'bg-sw-blue',   text: 'text-sw-blue',   bg: 'bg-[#007aff15]', label: 'Due today' },
   warn:  { dot: 'bg-sw-orange', text: 'text-sw-orange', bg: 'bg-[#ffa70015]', label: 'Overdue' },
@@ -48,18 +50,23 @@ export default function NotificationBell() {
   const readSet = useMemo(() => new Set(read), [read]);
   const unread = items.filter((n) => !readSet.has(n.id));
 
-  // One summary toast per session. Firing one per item would bury the screen
-  // the moment a plan has a bad week.
+  // One summary toast per session — firing one per item would bury the screen
+  // the moment a plan has a bad week. Suppressed while the panel is open, and
+  // dismissed the moment it opens: the toast and the panel were saying the same
+  // thing on top of each other.
   useEffect(() => {
+    if (open) { toast.dismiss(TOAST_ID); return; }
     if (announced.current || !unread.length) return;
     announced.current = true;
     const worst = unread[0];
     const rest = unread.length - 1;
-    toast[worst.tone === 'error' ? 'error' : worst.tone === 'warn' ? 'warning' : 'info'](
-      worst.title,
-      { description: rest > 0 ? `${worst.body} +${rest} more reminder${rest === 1 ? '' : 's'}` : worst.body }
-    );
-  }, [unread]);
+    const level = worst.tone === 'error' ? 'error' : worst.tone === 'warn' ? 'warning' : 'info';
+    toast[level](worst.title, {
+      id: TOAST_ID,
+      description: rest > 0 ? `${worst.body} +${rest} more reminder${rest === 1 ? '' : 's'}` : worst.body,
+      action: { label: 'View', onClick: () => setOpen(true) },
+    });
+  }, [unread, open]);
 
   // click-away
   useEffect(() => {

@@ -187,6 +187,73 @@ export let schemaIsRemote = false;
 const KNOWN_TYPES = { ...TYPES };
 
 /**
+ * The dropdown options this file shipped with, snapshotted before anything can
+ * mutate SCHEMA in place.
+ *
+ * A created option is written straight into the schema document's
+ * `selectValues` — there is no separate master-data collection — so this
+ * snapshot is the only way to tell afterwards which values someone added and
+ * which were always there. Without it the Master data screen could not offer to
+ * remove a typo, because every value would look built-in.
+ */
+const BASE_SELECT_VALUES = Object.freeze(
+  Object.values(SCHEMA).reduce((acc, defs) => {
+    defs.forEach((d) => {
+      if (d.selectValues?.length && !acc[d.field]) acc[d.field] = Object.freeze([...d.selectValues]);
+    });
+    return acc;
+  }, {})
+);
+
+/** The options a field started with. */
+export const baselineValues = (field) => BASE_SELECT_VALUES[field] || [];
+
+/** True when this value is not one the schema shipped with. */
+export function isCreatedValue(field, value) {
+  const base = BASE_SELECT_VALUES[field];
+  if (!base) return true;
+  return !base.some((v) => String(v).toLowerCase() === String(value).toLowerCase());
+}
+
+/** Every option someone has added, derived by diffing the live schema. */
+export function createdValues() {
+  const out = {};
+  Object.values(SCHEMA).forEach((defs) => {
+    defs.forEach((d) => {
+      if (!d.selectValues?.length) return;
+      const added = d.selectValues.filter((v) => isCreatedValue(d.field, v));
+      if (added.length) out[d.field] = [...new Set([...(out[d.field] || []), ...added])];
+    });
+  });
+  return out;
+}
+
+/** Append an option to every template that carries the field. In-memory only. */
+export function addSelectValueLocal(field, value) {
+  let touched = false;
+  Object.values(SCHEMA).forEach((defs) => {
+    defs.forEach((d) => {
+      if (d.field !== field || !Array.isArray(d.selectValues)) return;
+      if (d.selectValues.some((v) => String(v).toLowerCase() === String(value).toLowerCase())) return;
+      d.selectValues.push(value);
+      touched = true;
+    });
+  });
+  return touched;
+}
+
+/** Remove an option from every template that carries the field. In-memory only. */
+export function removeSelectValueLocal(field, value) {
+  Object.values(SCHEMA).forEach((defs) => {
+    defs.forEach((d) => {
+      if (d.field !== field || !Array.isArray(d.selectValues)) return;
+      const i = d.selectValues.findIndex((v) => String(v) === String(value));
+      if (i >= 0) d.selectValues.splice(i, 1);
+    });
+  });
+}
+
+/**
  * Adopt the schema documents from Firestore as the live definition.
  * Falls back silently to the built-in default when a document is unusable —
  * a malformed remote schema must not take the importer down.

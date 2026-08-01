@@ -207,22 +207,54 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
 @keyframes sw-rise { from { opacity: 0; transform: translateY(8px); } }
 .sw-rise { animation: sw-rise .25s ease both; }
 
+/* --------------------------------------------------------------- product grid
+   framework/scss/_common-class.scss + _auto-mixins.scss. Form fields are
+   u_col-4 — THREE per row, which is what basic-info.jsx uses. */
+.u_row { display: flex; flex-wrap: wrap; margin-right: -10px; margin-left: -10px; }
+.u_col-1 { flex: 0 0 8.33333%; max-width: 8.33333%; padding: 0 10px; }
+.u_col-2 { flex: 0 0 16.6667%; max-width: 16.6667%; padding: 0 10px; }
+.u_col-3 { flex: 0 0 25%; max-width: 25%; padding: 0 10px; }
+.u_col-4 { flex: 0 0 33.3333%; max-width: 33.3333%; padding: 0 10px; }
+.u_col-5 { flex: 0 0 41.6667%; max-width: 41.6667%; padding: 0 10px; }
+.u_col-6 { flex: 0 0 50%; max-width: 50%; padding: 0 10px; }
+.u_col-7 { flex: 0 0 58.3333%; max-width: 58.3333%; padding: 0 10px; }
+.u_col-8 { flex: 0 0 66.6667%; max-width: 66.6667%; padding: 0 10px; }
+.u_col-9 { flex: 0 0 75%; max-width: 75%; padding: 0 10px; }
+.u_col-10 { flex: 0 0 83.3333%; max-width: 83.3333%; padding: 0 10px; }
+.u_col-11 { flex: 0 0 91.6667%; max-width: 91.6667%; padding: 0 10px; }
+.u_col-12 { flex: 0 0 100%; max-width: 100%; padding: 0 10px; }
+.u_p-20  { padding: 20px; }
+.u_pb-20 { padding-bottom: 20px; }
+.u_mb-25 { margin-bottom: 25px; }
+.u_relative { position: relative; }
+.u_w-full { width: 100%; }
+
+@media screen and (max-width: 1200px) {
+  .u_col-3 { flex-basis: 50%; max-width: 50%; }
+  .u_col-4 { flex-basis: 50%; max-width: 50%; }
+}
+@media screen and (max-width: 768px) {
+  .u_col-3, .u_col-4, .u_col-6 { flex-basis: 100%; max-width: 100%; }
+}
+
 /* ------------------------------------------------------------ form controls
-   Ported from framework/v2/UInput/_u_input.scss and
-   framework/v2/UToggleSwitch/toggleswitch.scss.
+   Ported from framework/v2/UInput/_u_input.scss, with the DOM that
+   framework/v2/UInput/index.jsx actually renders:
 
-   The product's field is a floating notched label, not a label stacked above an
-   input: the label sits vertically centred inside the box and rises onto the
-   border once the field has focus or a value, its white background punching a
-   notch through the border. The label IS the placeholder — the product never
-   shows both — so helper text goes underneath in .u_infoLabel.
+     .u_input > .u_relative.u_w-full > [ control, label, note ]
+                                     > .u_infoLabel
 
-   Metrics are the product's own: 14/16 at 500 weight, 16px/18px padding, 5px
-   radius, 1px #d6d9e5 border, blue on focus, and the same drop to 12/14 with
-   14px padding at the 1366px breakpoint. */
-.u_input { position: relative; }
+   The label is a floating notched label, not a label stacked above a box: it
+   sits vertically centred inside the control and rises onto the border once
+   the field has focus or a value, its white background punching a notch
+   through. The label IS the placeholder — the product never shows both.
 
-.u_input > label {
+   Metrics are the product's: 14/16 at 500, 16px/18px padding, 5px radius,
+   1px #d6d9e5 border, blue on focus, dropping to 12/14 with 14px padding at
+   the 1366px breakpoint. */
+.u_input .u_relative { position: relative; width: 100%; }
+
+.u_input label {
   font-weight: 500; font-size: 14px; line-height: 16px;
   color: var(--color-sw-font);
   position: absolute; top: 50%; left: 0;
@@ -236,7 +268,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.u_input > label span { color: var(--color-sw-red); }
+.u_input label .u_asterisk-sign { color: var(--color-sw-red); }
 
 .u_input input,
 .u_input select,
@@ -268,7 +300,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
 .u_input textarea:focus ~ label,
 .u_input textarea:not(:placeholder-shown) ~ label,
 .u_input select:focus ~ label,
-.u_input.is-filled > label {
+.u_input.is-filled label {
   font-size: 12px; line-height: 14px;
   top: -8px;
   transform: translate(13px, 0%);
@@ -291,28 +323,40 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
   cursor: pointer;
 }
 
+/* the ⓘ note tooltip sits inside the field on the right; the control has to
+   make room for it or the text runs underneath */
+.u_input-note {
+  position: absolute; top: 50%; right: 15px;
+  transform: translateY(-50%);
+  display: inline-flex; line-height: 0; cursor: pointer;
+}
+.u_input-notice input,
+.u_input-notice select { padding-right: 42px; }
+.u_input-notice label { max-width: calc(100% - 60px); }
+
 /* textarea's label hangs from the top rather than centring */
-.u_input-textarea > label { top: 12px; transform: translate(5px, 0%); }
+.u_input-textarea label { top: 12px; transform: translate(5px, 0%); }
 .u_input-textarea textarea { padding: 16px 10px; resize: none; min-height: 80px; }
 .u_input-textarea textarea:focus ~ label,
 .u_input-textarea textarea:not(:placeholder-shown) ~ label,
-.u_input-textarea.is-filled > label { top: -8px; transform: translate(5px, 0%); }
+.u_input-textarea.is-filled label { top: -8px; transform: translate(5px, 0%); }
 
-/* compact variant for dense rows */
+/* compact variant for dense repeating rows */
 .u_input-small input,
 .u_input-small select { padding: 11px 18px; }
 
 .u_input-error input,
 .u_input-error select,
 .u_input-error textarea { border-color: var(--color-sw-red) !important; }
-.u_input-error > label { color: var(--color-sw-red) !important; }
+.u_input-error label { color: var(--color-sw-red) !important; }
 .u_error { font-size: 14px; color: var(--color-sw-red); margin-top: 3px; }
 .u_error:empty { display: none; }
 .u_infoLabel { padding-top: .5rem; font-weight: 500; font-size: 12px;
-               line-height: 14px; color: var(--color-sw-font); font-style: italic; }
+               line-height: 14px; color: var(--color-sw-font); font-style: italic;
+               display: inline-block; }
 
 @media screen and (max-width: 1366px) {
-  .u_input > label { font-size: 12px; line-height: 14px; }
+  .u_input label { font-size: 12px; line-height: 14px; }
   .u_input input,
   .u_input select,
   .u_input textarea { font-size: 12px; line-height: 14px; padding: 14px 18px; }
@@ -358,3 +402,71 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
   top: -8px; transform: translate(13px, 0%);
   color: var(--color-sw-blue);
 }
+
+/* ------------------------------------------------------------------- login
+   account/src/styles/auth/sign-up-v2/_layout.scss + forms/_buttons.scss */
+.u_acc-form {
+  width: 500px; max-width: 100%;
+  border-radius: 16px;
+  border: 1px solid var(--color-sw-lightborder);
+  background: #fff;
+}
+@media screen and (max-width: 1050px) { .u_acc-form { width: 400px; } }
+@media screen and (max-width: 575px)  { .u_acc-form { width: 100%; } }
+
+.u_p-24 { padding: 24px; }
+
+.u_acc-form .u_title {
+  font-size: 24px; line-height: 30px; font-weight: 700;
+  color: var(--color-sw-title); text-align: center;
+}
+@media screen and (max-width: 1600px) {
+  .u_acc-form .u_title { font-size: 19px; line-height: 24px; }
+}
+
+/* the SSO tile */
+.u_b-light { border: 1px solid var(--color-sw-lightborder); }
+.u_border-radius-8 { border-radius: 8px; }
+
+/* "OR", with the rule fading out towards the middle from both sides */
+.u_or-divider {
+  display: flex; align-items: center; justify-content: center;
+  margin: 24px 0; position: relative;
+}
+.u_or-divider::before,
+.u_or-divider::after { content: ''; flex: 1; height: 1px; }
+.u_or-divider::before {
+  background: linear-gradient(90deg, rgba(214, 217, 229, 0) 0%, #d6d9e5 100%);
+}
+.u_or-divider::after {
+  background: linear-gradient(90deg, #d6d9e5 0%, rgba(214, 217, 229, 0) 100%);
+}
+.u_or-divider p { padding: 0 16px; font-size: 12px; color: var(--color-sw-font); }
+
+.u_forgotpass { margin-bottom: 20px; display: flex; justify-content: flex-end; }
+.u_forgotpass__link {
+  font: 500 16px/19px var(--font-sans); color: var(--color-sw-blue);
+  cursor: pointer; background: none; border: 0; padding: 0;
+}
+.u_forgotpass__link:hover { color: var(--color-sw-darkfont); }
+@media screen and (max-width: 575px) {
+  .u_forgotpass__link { font-size: 14px; line-height: 18px; }
+}
+
+.u_acc-btn {
+  text-align: center; outline: none; width: 100%;
+  background: var(--color-sw-blue);
+  border: 1px solid var(--color-sw-blue);
+  border-radius: 6px; height: 46px;
+  font: 500 14px/20px var(--font-sans); color: #fff;
+  cursor: pointer;
+  transition: all .5s;
+}
+.u_acc-btn:hover:not(:disabled) { box-shadow: 0 8px 25px #71a9e68c; }
+.u_acc-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+.u_error-message {
+  font-size: 13px; color: var(--color-sw-red);
+  margin: 0 0 10px;
+}
+.u_mb-20 { margin-bottom: 20px; }

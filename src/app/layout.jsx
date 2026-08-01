@@ -1,6 +1,7 @@
 import { Mulish } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui';
+import SessionGuard from '@/components/SessionGuard';
 
 const mulish = Mulish({
   variable: '--font-mulish',
@@ -21,7 +22,7 @@ export default function RootLayout({ children }) {
     // is no way to account for it server-side.
     <html lang="en" className={`${mulish.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        {children}
+        <SessionGuard>{children}</SessionGuard>
         <Toaster />
       </body>
     </html>

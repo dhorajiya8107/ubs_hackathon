@@ -30,7 +30,7 @@ export default function StepValidate({
     duplicateAction === 'skip' ? records.length - dupeRows.length : records.length;
 
   return (
-    <div className="p-5 space-y-5">
+    <div className="u_p-20 space-y-5">
       {blocking ? (
         <Alert tone="warn">
           <span className="font-black">⚠</span>

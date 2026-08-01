@@ -174,24 +174,36 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
       {/* --------------------------------------------------------- form */}
       {draft && (
         <Card className="p-4 space-y-4">
-          <div className="grid gap-5 sm:grid-cols-4">
-            <InputField label="Date" type="date" value={draft.date} onChange={(v) => patch({ date: v })} />
-            <SelectField
-              label="Type"
-              value={draft.kind}
-              onChange={(v) => patch({ kind: v })}
-              options={MEETING_KINDS}
-
-            />
-            <InputField label="Duration (min)" type="number" min="0" value={draft.durationMins}
-              onChange={(v) => patch({ durationMins: v })} />
-            <InputField label="Recording link" value={draft.recordingUrl}
-              onChange={(v) => patch({ recordingUrl: v })} hint="Paste the call recording URL" />
+          {/* u_row + u_col-4 — three per row, the layout basic-info.jsx uses */}
+          <div className="u_row">
+            <div className="u_col-4 u_mb-25">
+              <InputField label="Date" type="date" value={draft.date}
+                onChange={(v) => patch({ date: v })} />
+            </div>
+            <div className="u_col-4 u_mb-25">
+              <SelectField
+                label="Type"
+                value={draft.kind}
+                onChange={(v) => patch({ kind: v })}
+                options={MEETING_KINDS}
+              />
+            </div>
+            <div className="u_col-4 u_mb-25">
+              <InputField label="Duration (min)" type="number" min="0" value={draft.durationMins}
+                onChange={(v) => patch({ durationMins: v })} />
+            </div>
+            <div className="u_col-4 u_mb-25">
+              <InputField label="Recording link" value={draft.recordingUrl}
+                onChange={(v) => patch({ recordingUrl: v })}
+                note="A link to the call recording, so the decisions below can be checked against what was actually said." />
+            </div>
+            <div className="u_col-8 u_mb-25">
+              <InputField label="Subject" value={draft.subject}
+                onChange={(v) => patch({ subject: v })}
+                infoLabel="e.g. Attendance and leave policy walkthrough" />
+            </div>
           </div>
 
-          <InputField label="Subject" value={draft.subject}
-            onChange={(v) => patch({ subject: v })}
-            hint="e.g. Attendance and leave policy walkthrough" />
 
           {/* Attendance is the bit the spreadsheet could never hold — a no-show
               is usually why the next stage slips. */}

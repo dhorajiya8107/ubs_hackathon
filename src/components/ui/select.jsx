@@ -15,15 +15,16 @@ export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
 export const SelectGroup = SelectPrimitive.Group;
 
-export function SelectTrigger({ className, children, ...props }) {
+export function SelectTrigger({ className, children, small, ...props }) {
   return (
     <SelectPrimitive.Trigger
       className={cn(
         'flex w-full items-center justify-between gap-2 rounded-[5px] border border-sw-darkborder bg-white',
-        'px-[18px] py-4 text-left font-medium text-[14px] leading-4 text-sw-title outline-none transition-colors',
+        'px-[18px] text-left font-medium text-[14px] leading-4 text-sw-title outline-none transition-colors',
+        small ? 'py-[11px] max-[1366px]:py-[10px]' : 'py-4 max-[1366px]:py-[14px]',
         'hover:border-sw-title focus:border-sw-blue data-[state=open]:border-sw-blue',
         'disabled:opacity-45 disabled:cursor-not-allowed',
-        'max-[1366px]:py-[14px] max-[1366px]:text-[12px] max-[1366px]:leading-[14px]',
+        'max-[1366px]:text-[12px] max-[1366px]:leading-[14px]',
         '[&>span]:truncate',
         className
       )}

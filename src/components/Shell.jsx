@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from './Logo';
 import NotificationBell from './NotificationBell';
+import UserMenu from './UserMenu';
 
 /**
  * App shell mirroring the product's import screen:
@@ -27,6 +28,7 @@ export function TopBar() {
         <Logo />
         <div className="flex-1" />
         <NotificationBell />
+        <UserMenu />
       </div>
     </header>
   );

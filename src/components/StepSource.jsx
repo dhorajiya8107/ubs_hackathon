@@ -41,7 +41,7 @@ export default function StepSource({ onLoadFixture, onLoadFile, busy, selectedTy
   };
 
   return (
-    <div className="p-5 space-y-5">
+    <div className="u_p-20 space-y-5">
       <Alert tone="info">
         <span className="font-black">ⓘ</span>
         <div>
@@ -107,7 +107,8 @@ export default function StepSource({ onLoadFixture, onLoadFile, busy, selectedTy
         </div>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+      <div className="u_row">
+        <div className="u_col-6">
         <Card className="p-6">
           <h3 className="text-base mb-1">Upload a client file</h3>
           <p className="text-xs mb-4">Nothing is committed until you have reviewed the mapping.</p>
@@ -137,7 +138,9 @@ export default function StepSource({ onLoadFixture, onLoadFile, busy, selectedTy
             onChange={(e) => handleFile(e.target.files?.[0])}
           />
         </Card>
+        </div>
 
+        <div className="u_col-6">
         <Card className="p-6">
           <h3 className="text-base mb-1">Or try a sample export</h3>
           <p className="text-xs mb-4">Dummy data with planted defects — no real customer data.</p>
@@ -171,6 +174,7 @@ export default function StepSource({ onLoadFixture, onLoadFile, busy, selectedTy
             ))}
           </div>
         </Card>
+        </div>
       </div>
     </div>
   );

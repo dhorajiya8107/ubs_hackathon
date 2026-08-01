@@ -27,7 +27,7 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
     TYPES[code].deps.filter((d) => selected.includes(d)).map((d) => TYPES[d].label);
 
   return (
-    <div className="p-5 space-y-5">
+    <div className="u_p-20 space-y-5">
       <Alert tone="warn">
         <span className="font-black">⚠</span>
         <div>

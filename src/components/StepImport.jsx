@@ -12,7 +12,7 @@ export default function StepImport({ order, status, result, elapsed, mode, onRes
   const done = result != null;
 
   return (
-    <div className="p-5 space-y-5">
+    <div className="u_p-20 space-y-5">
       {done ? (
         <Alert tone="ok">
           <span className="font-black">✓</span>

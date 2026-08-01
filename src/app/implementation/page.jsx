@@ -16,6 +16,7 @@ import {
 import AlertsPanel from '@/components/AlertsPanel';
 import MeetingLog from '@/components/MeetingLog';
 import { meetingStats, meetingsForStage, handoverSheet } from '@/lib/meetings';
+import { useSession } from '@/lib/auth';
 
 const slug = (name) => (name || 'client').replace(/\s+/g, '-').toLowerCase();
 
@@ -27,6 +28,7 @@ const slug = (name) => (name || 'client').replace(/\s+/g, '-').toLowerCase();
  * the thing it tracks.
  */
 export default function ImplementationPage() {
+  const user = useSession();
   const [plans, setPlans] = useState(null);
   const [plan, setPlan] = useState(blankPlan);
   const [saving, setSaving] = useState(false);
@@ -136,10 +138,23 @@ export default function ImplementationPage() {
     }));
 
   const onSave = async () => {
-    if (!plan.companyName.trim()) return flash('Company name is required');
+    if (!plan.companyName.trim()) return toast.error('Company name is required');
     setSaving(true);
     try {
-      const saved = await savePlan(plan);
+      // Stamp ownership so "how many companies am I running" has an answer, and
+      // seed the Implementation contact with whoever is signed in — that row was
+      // blank on every plan because nobody thought to type their own name in.
+      const owned = {
+        ...plan,
+        ownerId: plan.ownerId || user?.id || null,
+        ownerName: plan.ownerName || user?.name || '',
+        contacts: (plan.contacts || []).map((c) =>
+          c.responsibility === 'Implementation' && !c.name?.trim() && user
+            ? { ...c, name: user.name, email: user.email, designation: c.designation || user.role }
+            : c
+        ),
+      };
+      const saved = await savePlan(owned);
       setPlan(saved);
       setMode(getMode());
       flash(mode.mode === 'firestore' ? 'Plan saved to Firestore' : 'Plan saved locally');
@@ -188,7 +203,7 @@ export default function ImplementationPage() {
           </ContentHeader>
 
           <ContentBody padded={false}>
-            <div className="p-5 space-y-5">
+            <div className="u_p-20 space-y-5">
               <Alert tone={stats.worstSlip > 0 ? 'warn' : 'info'}>
                 <span className="font-black">{stats.worstSlip > 0 ? '⚠' : 'ⓘ'}</span>
                 <div>
@@ -205,11 +220,11 @@ export default function ImplementationPage() {
                 </div>
               </Alert>
 
-              <div className="grid gap-4 sm:grid-cols-4">
-                <Stat value={`${stats.percent}%`} label="Complete" tone="blue" />
-                <Stat value={`${stats.done}/${TOTAL_TASKS}`} label="Tasks done" />
-                <Stat value={stats.worstSlip} label="Days slipped" tone={stats.worstSlip > 0 ? 'red' : 'green'} />
-                <Stat value={mStats.count} label="Meetings held" />
+              <div className="u_row">
+                <div className="u_col-3"><Stat value={`${stats.percent}%`} label="Complete" tone="blue" /></div>
+                <div className="u_col-3"><Stat value={`${stats.done}/${TOTAL_TASKS}`} label="Tasks done" /></div>
+                <div className="u_col-3"><Stat value={stats.worstSlip} label="Days slipped" tone={stats.worstSlip > 0 ? 'red' : 'green'} /></div>
+                <div className="u_col-3"><Stat value={mStats.count} label="Meetings held" /></div>
               </div>
 
               {/* Overdue stages first: the reason to open this page is usually
@@ -219,32 +234,44 @@ export default function ImplementationPage() {
               {/* ---------------------------------------------- plan header */}
               <Card className="p-5">
                 <h3 className="text-[16px] leading-[18px] font-bold text-sw-title mb-4">Plan details</h3>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  <InputField
-                    label="Company name"
-                    required
-                    value={plan.companyName}
-                    onChange={(v) => setField('companyName', v)}
-                    hint="e.g. Acme Industries Pvt Ltd"
-                  />
-                  <InputField
-                    label="Start date"
-                    type="date"
-                    value={plan.startDate}
-                    onChange={(v) => setField('startDate', v)}
-                  />
-                  <InputField
-                    label="Expected completion"
-                    type="date"
-                    value={plan.expectedCompletionDate}
-                    onChange={(v) => setField('expectedCompletionDate', v)}
-                  />
-                  <InputField
-                    label="Planned duration"
-                    value={stats.plannedDays != null ? `${stats.plannedDays} days` : '—'}
-                    readOnly
-                    disabled
-                  />
+                {/* u_row + u_col-4 — three fields per row, the layout
+                    basic-info.jsx uses for every profile section */}
+                <div className="u_row">
+                  <div className="u_col-4 u_mb-25">
+                    <InputField
+                      label="Company name"
+                      required
+                      value={plan.companyName}
+                      onChange={(v) => setField('companyName', v)}
+                      note="The client's registered name. It titles the exported plan and the handover pack."
+                      infoLabel="e.g. Acme Industries Pvt Ltd"
+                    />
+                  </div>
+                  <div className="u_col-4 u_mb-25">
+                    <InputField
+                      label="Start date"
+                      type="date"
+                      value={plan.startDate}
+                      onChange={(v) => setField('startDate', v)}
+                    />
+                  </div>
+                  <div className="u_col-4 u_mb-25">
+                    <InputField
+                      label="Expected completion"
+                      type="date"
+                      value={plan.expectedCompletionDate}
+                      onChange={(v) => setField('expectedCompletionDate', v)}
+                    />
+                  </div>
+                  <div className="u_col-4 u_mb-25">
+                    <InputField
+                      label="Planned duration"
+                      value={stats.plannedDays != null ? `${stats.plannedDays} days` : '—'}
+                      readOnly
+                      disabled
+                      infoLabel="Derived from the two dates above"
+                    />
+                  </div>
                 </div>
 
                 <div className="mt-5">

@@ -6,7 +6,9 @@ import {
   orderBy, limit as fbLimit, serverTimestamp, writeBatch, doc,
   setDoc, onSnapshot,
 } from 'firebase/firestore';
-import { SCHEMA, TYPES } from './schema';
+import {
+  SCHEMA, TYPES, createdValues, addSelectValueLocal, removeSelectValueLocal, applyRemoteSchema,
+} from './schema';
 
 /**
  * Persistence — Firestore, with a localStorage fallback.
@@ -95,7 +97,6 @@ const KEYS = {
   profiles: 'sw:importProfiles',
   schemas: 'sw:importTemplates',
   plans: 'sw:implementationPlans',
-  masters: 'sw:masterData',
   alerts: 'sw:alertLog',
   meetings: 'sw:meetings',
 };
@@ -391,88 +392,145 @@ export function subscribeRuns(onChange, max = 25) {
  * import raises the same error again, which makes the button feel like a trick.
  * Stored one document per field so the list is readable in the console.
  */
+/**
+ * Add an option to a dropdown, straight into the schema document.
+ *
+ * The value goes into that field's `selectValues` inside importTemplates —
+ * there is deliberately no parallel master-data collection. One place defines
+ * what a column accepts, so the template generator, the validator and this
+ * screen cannot disagree about it.
+ *
+ * A field can appear in more than one template (Employee ID is in all three),
+ * so every document carrying it is updated together.
+ */
 export async function saveMasterValue(field, value) {
+  const clean = String(value ?? '').trim();
+  if (!clean) return { field, values: [] };
+
+  // keep the in-memory schema current so the UI updates before the round trip
+  addSelectValueLocal(field, clean);
+
   return withFallback(
     async (fs) => {
-      const ref = doc(fs, 'masterData', field);
-      const snap = await getDocs(query(collection(fs, 'masterData')));
-      const existing = snap.docs.find((d) => d.id === field)?.data()?.values || [];
-      if (existing.some((v) => String(v).toLowerCase() === String(value).toLowerCase())) {
-        return { field, values: existing, _stored: 'firestore' };
-      }
-      const values = [...existing, value];
-      await setDoc(ref, { field, values, updatedAt: serverTimestamp() }, { merge: true });
-      return { field, values, _stored: 'firestore' };
+      const snap = await getDocs(collection(fs, 'importTemplates'));
+      await Promise.all(
+        snap.docs.map((d) => {
+          const data = d.data();
+          const cols = data.columns ?? data.fields;
+          if (!Array.isArray(cols)) return null;
+
+          let touched = false;
+          const next = cols.map((c) => {
+            const name = c.fieldName ?? c.field;
+            if (name !== field) return c;
+            const key = 'allowedValues' in c ? 'allowedValues' : 'selectValues';
+            const existing = c[key] ?? c.selectValues ?? c.allowedValues ?? [];
+            if (existing.some((v) => String(v).toLowerCase() === clean.toLowerCase())) return c;
+            touched = true;
+            return { ...c, [key]: [...existing, clean] };
+          });
+          if (!touched) return null;
+
+          const patch = data.columns ? { columns: next } : { fields: next };
+          return setDoc(doc(fs, 'importTemplates', d.id),
+            { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+        }).filter(Boolean)
+      );
+      return { field, values: createdValues()[field] || [], _stored: 'firestore' };
     },
     () => {
-      const all = LS.read(KEYS.masters);
-      const row = all.find((r) => r.field === field) || { field, values: [] };
-      if (!row.values.some((v) => String(v).toLowerCase() === String(value).toLowerCase())) {
-        row.values = [...row.values, value];
-      }
-      LS.write(KEYS.masters, [row, ...all.filter((r) => r.field !== field)]);
-      return { ...row, _stored: 'local' };
+      // local mode: the schema copy in storage IS the schema
+      const rows = LS.read(KEYS.schemas);
+      rows.forEach((r) => {
+        const cols = r.columns ?? r.fields;
+        if (!Array.isArray(cols)) return;
+        cols.forEach((c) => {
+          const name = c.fieldName ?? c.field;
+          if (name !== field) return;
+          const key = 'allowedValues' in c ? 'allowedValues' : 'selectValues';
+          const existing = c[key] ?? [];
+          if (!existing.some((v) => String(v).toLowerCase() === clean.toLowerCase())) {
+            c[key] = [...existing, clean];
+          }
+        });
+      });
+      LS.write(KEYS.schemas, rows);
+      return { field, values: createdValues()[field] || [], _stored: 'local' };
     }
   );
 }
 
-/** Remove one created value — the undo for a typo committed to master data. */
+/** Remove one option — the undo for a typo committed to a dropdown. */
 export async function deleteMasterValue(field, value) {
+  removeSelectValueLocal(field, value);
+
   return withFallback(
     async (fs) => {
-      const snap = await getDocs(collection(fs, 'masterData'));
-      const existing = snap.docs.find((d) => d.id === field)?.data()?.values || [];
-      const values = existing.filter((v) => String(v) !== String(value));
-      await setDoc(doc(fs, 'masterData', field), { field, values, updatedAt: serverTimestamp() }, { merge: true });
-      return { field, values, _stored: 'firestore' };
+      const snap = await getDocs(collection(fs, 'importTemplates'));
+      await Promise.all(
+        snap.docs.map((d) => {
+          const data = d.data();
+          const cols = data.columns ?? data.fields;
+          if (!Array.isArray(cols)) return null;
+
+          let touched = false;
+          const next = cols.map((c) => {
+            const name = c.fieldName ?? c.field;
+            if (name !== field) return c;
+            const key = 'allowedValues' in c ? 'allowedValues' : 'selectValues';
+            const existing = c[key] ?? [];
+            const filtered = existing.filter((v) => String(v) !== String(value));
+            if (filtered.length === existing.length) return c;
+            touched = true;
+            return { ...c, [key]: filtered };
+          });
+          if (!touched) return null;
+
+          const patch = data.columns ? { columns: next } : { fields: next };
+          return setDoc(doc(fs, 'importTemplates', d.id),
+            { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+        }).filter(Boolean)
+      );
+      return { field, values: createdValues()[field] || [], _stored: 'firestore' };
     },
     () => {
-      const all = LS.read(KEYS.masters);
-      const row = all.find((r) => r.field === field);
-      if (row) row.values = (row.values || []).filter((v) => String(v) !== String(value));
-      LS.write(KEYS.masters, all);
-      return { field, values: row?.values || [], _stored: 'local' };
+      const rows = LS.read(KEYS.schemas);
+      rows.forEach((r) => {
+        const cols = r.columns ?? r.fields;
+        if (!Array.isArray(cols)) return;
+        cols.forEach((c) => {
+          const name = c.fieldName ?? c.field;
+          if (name !== field) return;
+          const key = 'allowedValues' in c ? 'allowedValues' : 'selectValues';
+          c[key] = (c[key] ?? []).filter((v) => String(v) !== String(value));
+        });
+      });
+      LS.write(KEYS.schemas, rows);
+      return { field, values: createdValues()[field] || [], _stored: 'local' };
     }
   );
 }
 
-/** All created values, shaped as `{ department: ['Sales & Mktg'], … }`. */
+/**
+ * Options people have added, as `{ department: ['Sales & Mktg'], … }`.
+ * Derived by diffing the live schema against what the code shipped with, so it
+ * needs no storage of its own.
+ */
 export async function listMasterValues() {
-  const rows = await withFallback(
-    async (fs) => {
-      const snap = await getDocs(collection(fs, 'masterData'));
-      return snap.docs.map((d) => ({ field: d.id, ...d.data() }));
-    },
-    () => LS.read(KEYS.masters)
-  );
-  const out = {};
-  (rows || []).forEach((r) => { if (r.field) out[r.field] = r.values || []; });
-  return out;
+  return createdValues();
 }
 
-/** Live master data, so a value one person creates appears for everyone. */
+/**
+ * Live created values. They live inside the schema documents now, so this just
+ * rides the schema subscription — one source, one stream.
+ */
 export function subscribeMasterValues(onChange) {
-  const fs = firestore();
-  const toMap = (rows) => {
-    const out = {};
-    rows.forEach((r) => { if (r.field) out[r.field] = r.values || []; });
-    return out;
-  };
-  if (!fs) {
-    listMasterValues().then(onChange).catch(() => onChange({}));
-    return () => {};
-  }
-  try {
-    return onSnapshot(
-      collection(fs, 'masterData'),
-      (snap) => onChange(toMap(snap.docs.map((d) => ({ field: d.id, ...d.data() })))),
-      (err) => { degrade(err); listMasterValues().then(onChange).catch(() => onChange({})); }
-    );
-  } catch (err) {
-    degrade(err);
-    listMasterValues().then(onChange).catch(() => onChange({}));
-    return () => {};
-  }
+  return subscribeSchemas((rows) => {
+    // adopt the snapshot BEFORE diffing it — otherwise this races the import
+    // page's own subscription and reports created values from a stale schema
+    applyRemoteSchema(rows);
+    onChange(createdValues());
+  });
 }
 
 /* --------------------------------------------------- implementation plans */
