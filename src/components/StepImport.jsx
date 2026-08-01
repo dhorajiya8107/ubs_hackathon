@@ -10,6 +10,11 @@ import { TYPES } from '@/lib/schema';
  */
 export default function StepImport({ order, status, result, elapsed, mode, onRestart }) {
   const done = result != null;
+  const completed = order.filter((type) => status[type] === 'done').length;
+  const running = order.find((type) => status[type] === 'run');
+  const percentage = done ? 100 : order.length
+    ? Math.round(((completed + (running ? 0.45 : 0)) / order.length) * 100)
+    : 0;
 
   return (
     <div className="u_p-20 space-y-5">
@@ -37,12 +42,26 @@ export default function StepImport({ order, status, result, elapsed, mode, onRes
         </div>
       )}
 
-      <div className="space-y-2">
+      {!done && (
+        <div className="u_import-live">
+          <div className="u_import-live__signal"><i /> Live dispatch</div>
+          <div className="u_import-live__summary">
+            <div>
+              <strong>{running ? `Importing ${TYPES[running].label}` : 'Preparing import'}</strong>
+              <span>{completed} of {order.length} data areas completed</span>
+            </div>
+            <b>{percentage}%</b>
+          </div>
+          <div className="u_import-live__bar"><i style={{ width: `${percentage}%` }} /></div>
+        </div>
+      )}
+
+      <div className="u_import-pipeline">
         {order.map((t) => {
           const st = status[t] || 'wait';
           return (
-            <Card key={t} className="flex items-center gap-4 px-5 py-4">
-              <span className="w-5 flex justify-center">
+            <Card key={t} className={`u_import-pipeline__item is-${st}`}>
+              <span className="u_import-pipeline__number">
                 {st === 'run' ? (
                   <Spinner />
                 ) : st === 'done' ? (

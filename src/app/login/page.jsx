@@ -69,19 +69,21 @@ export default function LoginPage() {
           <div className="sw-login-story__eyebrow">
             <span /> One connected implementation workspace
           </div>
-          <h1>Move every client from first requirement to successful go-live.</h1>
+          <h1>Five initiatives. One connected client lifecycle.</h1>
           <p>
-            Standardise discovery, import employee data safely, track onboarding readiness,
-            and keep every support conversation connected to the client.
+            One programme covering the full customer lifecycle — from the first requirements
+            call to every implementation milestone and support ticket after go-live.
           </p>
           <div className="sw-login-story__features">
-            <div><strong>01</strong><span><b>Gather</b>Reusable SOP-led requirements</span></div>
-            <div><strong>02</strong><span><b>Implement</b>Live readiness and task tracking</span></div>
-            <div><strong>03</strong><span><b>Support</b>One searchable client timeline</span></div>
+            <div><strong>01</strong><span><b>Requirement Gathering SOP &amp; Standardisation</b>Standardised discovery and SOP selection</span></div>
+            <div><strong>02</strong><span><b>Implementation Plan Automation &amp; Meeting Knowledge Repository</b>Readiness, tasks and institutional memory</span></div>
+            <div><strong>03</strong><span><b>Competitor Migration Mapper</b>Automated client-to-Superworks data import</span></div>
+            <div><strong>04</strong><span><b>Product Knowledge Hub</b>Feature updates, HRMS guidance and training</span></div>
+            <div><strong>05</strong><span><b>Bi-Directional Ticket Status Synchronisation</b>One ticket state across both support systems</span></div>
           </div>
           <div className="sw-login-story__signal">
-            <span className="sw-login-story__pulse" /> Workspace ready
-            <small>Import · Onboarding · SupportSync 360</small>
+            <span className="sw-login-story__pulse" /> Finalised scope
+            <small>Five initiatives · one connected workspace</small>
           </div>
         </section>
 

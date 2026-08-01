@@ -49,10 +49,25 @@ export default function StepValidate({
         </Alert>
       )}
 
+      <div className="u_validation-overview" aria-label="Validation summary">
+        <div className={blocking ? 'is-warning' : 'is-ready'}>
+          <span>Issues remaining</span><strong>{blocking}</strong>
+          <small>{blocking ? 'Resolve these decisions to continue' : 'All checks passed'}</small>
+        </div>
+        <div className={bad ? 'is-danger' : 'is-ready'}>
+          <span>Employees affected</span><strong>{bad}</strong>
+          <small>Rows containing at least one issue</small>
+        </div>
+        <div className="is-ready">
+          <span>Rows ready</span><strong>{Math.max(0, records.length - bad)}</strong>
+          <small>Can be imported without changes</small>
+        </div>
+      </div>
+
       {/* Already-imported employees. Not an error — a decision, and one that has
           to be made before committing or the workforce gets duplicated. */}
       {dupeRows.length > 0 && (
-        <Card className="border-l-[3px] border-l-sw-orange">
+        <Card className="u_validation-duplicate">
           <div className="p-4 flex items-start justify-between gap-5 flex-wrap">
             <div className="flex-1 min-w-[260px]">
               <div className="font-bold text-sw-title text-sm">
@@ -274,12 +289,33 @@ function ErrorGroup({ group, fields, onFix, createdValues = {}, records = [], on
 
   const suggestion =
     group.kind === 'enum' && options.length ? nearestEnum(group.value, options) : null;
+  const kindLabel = {
+    enum: 'Invalid value',
+    required: 'Required field',
+    date: 'Invalid date',
+    format: 'Invalid format',
+    duplicate: 'Duplicate row',
+  }[group.kind] || 'Data issue';
+  const guidance = {
+    enum: 'Map the client value to an accepted option, or create it as new master data.',
+    required: 'Add one value for everyone, or open the affected rows to enter different values.',
+    date: 'Open the affected row to correct the date and keep the employee in this import.',
+    format: 'Correct the value row by row, or remove only the employees that should not be imported.',
+    duplicate: 'Keep the first occurrence and remove repeated rows from this import.',
+  }[group.kind];
 
   return (
-    <Card className="border-l-[3px] border-l-sw-red">
+    <Card className={`u_validation-issue u_validation-issue--${group.kind}`}>
       <div className="flex items-start justify-between gap-5 flex-wrap p-4">
-        <div className="flex-1 min-w-[220px]">
-          <div className="font-bold text-sw-title text-sm">{group.reason}</div>
+        <div className="u_validation-issue__content flex-1 min-w-[220px]">
+          <div className="u_validation-issue__heading">
+            <span className="u_validation-issue__icon">!</span>
+            <div>
+              <span className="u_validation-issue__kind">{kindLabel}</span>
+              <div className="font-bold text-sw-title text-sm">{group.reason}</div>
+            </div>
+          </div>
+          <p className="u_validation-issue__guidance">{guidance}</p>
           <div className="text-xs mt-1 flex items-center gap-2 flex-wrap">
             <Tag tone="error">{group.count} row{group.count > 1 ? 's' : ''}</Tag>
             {/* Name the people, not just the row numbers — nobody can tell what
@@ -303,11 +339,11 @@ function ErrorGroup({ group, fields, onFix, createdValues = {}, records = [], on
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="u_validation-actions flex items-center gap-2 flex-wrap">
           {group.kind === 'enum' && (
             <>
               {suggestion && (
-                <Button size="filter" variant="white" onClick={() => onFix(group, 'map', suggestion)}>
+                <Button size="filter" onClick={() => onFix(group, 'map', suggestion)}>
                   Map to “{suggestion}”
                 </Button>
               )}
@@ -324,7 +360,7 @@ function ErrorGroup({ group, fields, onFix, createdValues = {}, records = [], on
                   ))}
                 </select>
               )}
-              <Button size="filter" onClick={() => onFix(group, 'create')}>
+              <Button size="filter" variant="white" onClick={() => onFix(group, 'create')}>
                 Create “{group.value}”
               </Button>
             </>
@@ -353,7 +389,6 @@ function ErrorGroup({ group, fields, onFix, createdValues = {}, records = [], on
               ) : (
                 <Button
                   size="filter"
-                  variant="white"
                   onClick={() => {
                     const v = window.prompt(
                       `Set "${descriptor?.label || group.field}" for all ${group.count} rows`
@@ -365,13 +400,13 @@ function ErrorGroup({ group, fields, onFix, createdValues = {}, records = [], on
                 </Button>
               )}
               <Button size="filter" variant="red" onClick={() => setConfirmDrop(true)}>
-                Drop these rows
+                Exclude affected rows
               </Button>
             </>
           )}
           {(group.kind === 'date' || group.kind === 'format') && (
             <Button size="filter" variant="red" onClick={() => setConfirmDrop(true)}>
-              Drop these rows
+              Exclude affected rows
             </Button>
           )}
         </div>
@@ -478,7 +513,7 @@ function ErrorGroup({ group, fields, onFix, createdValues = {}, records = [], on
                         onClick={() => onFix(group, 'dropRow', rec.__row)}
                         className="text-[12px] font-bold text-sw-red hover:underline"
                       >
-                        Remove row
+                        Exclude row
                       </button>
                     </td>
                   </tr>

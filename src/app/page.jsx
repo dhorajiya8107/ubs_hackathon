@@ -8,6 +8,7 @@ import StepSource from '@/components/StepSource';
 import StepMapping from '@/components/StepMapping';
 import StepValidate from '@/components/StepValidate';
 import StepImport from '@/components/StepImport';
+import ImportJourney from '@/components/ImportJourney';
 
 import { parseWorkbook } from '@/lib/parse';
 import { buildMapping, applyOverride, activeTypes } from '@/lib/mapping';
@@ -395,8 +396,18 @@ export default function Page() {
             )}
           </ContentHeader>
 
+          <ImportJourney
+            step={step}
+            selectedCount={chosenTypes.length}
+            file={file}
+            mapping={mapping}
+            issueCount={groups.length}
+            status={status}
+            result={result}
+          />
+
           <ContentBody padded={false}>
-            <div className="sw-rise">
+            <div key={step} className="sw-rise u_import-step-view">
               {error && (
                 <div className="p-5 pb-0">
                 <Alert tone="error">
@@ -410,6 +421,8 @@ export default function Page() {
                 <StepSelect
                   selected={chosenTypes}
                   onToggle={toggleType}
+                  onSelectAll={() => setChosenTypes(ALL_TYPES)}
+                  onEmployeeOnly={() => setChosenTypes([22])}
                   onNext={() => setStep(2)}
                   schemas={schemas}
                   schemaLive={Array.isArray(schemas) && schemas.length > 0}

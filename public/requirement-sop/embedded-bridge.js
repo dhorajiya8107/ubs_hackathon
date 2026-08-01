@@ -14,6 +14,16 @@
     return String(value || '').trim().toLowerCase();
   }
 
+  function applyProductSearchIcons() {
+    document.querySelectorAll('.search-box .search-icon:not([data-product-icon])').forEach(function (icon) {
+      icon.setAttribute('data-product-icon', 'search');
+      icon.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">' +
+        '<circle cx="10.8" cy="10.8" r="6.4" stroke="currentColor" stroke-width="1.8"/>' +
+        '<path d="m15.6 15.6 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+        '</svg>';
+    });
+  }
+
   function syncContactedInquiry(select) {
     var row = select.closest('tr');
     if (!row) return;
@@ -75,4 +85,10 @@
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
+
+  applyProductSearchIcons();
+  new MutationObserver(applyProductSearchIcons).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
 }());

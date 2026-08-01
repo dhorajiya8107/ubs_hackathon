@@ -11,13 +11,20 @@ const TYPE_HELP = {
   38: 'Add PF, ESI, PAN, Aadhaar and other statutory details.',
 };
 
+const TYPE_BADGE = {
+  22: 'EMP',
+  24: 'BANK',
+  30: 'PAY',
+  38: 'STAT',
+};
+
 /**
  * Step 1 — choose which import templates this file feeds.
  *
  * Column counts come from the live schema in Firestore when it is available, so
  * adding a column to a template shows up here without a deploy.
  */
-export default function StepSelect({ selected, onToggle, onNext, schemas, schemaLive, schemaRemote }) {
+export default function StepSelect({ selected, onToggle, onSelectAll, onEmployeeOnly, onNext, schemas, schemaLive, schemaRemote }) {
   const byCode = useMemo(() => {
     const m = new Map();
     (schemas || []).forEach((s) => m.set(Number(s.code), s));
@@ -32,33 +39,44 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
   // template can be imported on its own against employees that already exist.
   const runsAfter = (code) =>
     TYPES[code].deps.filter((d) => selected.includes(d)).map((d) => TYPES[d].label);
+  const ordinal = (position) => `${position}${position === 1 ? 'st' : position === 2 ? 'nd' : position === 3 ? 'rd' : 'th'}`;
 
   return (
     <div className="u_p-20 space-y-5">
-      <Alert tone="info">
+      <Alert tone="info" className="u_import-guidance">
         <span className="font-black">1</span>
         <div>
-          <b>Choose the data contained in this import.</b> We will combine the selected areas into
-          one sheet and send them to Superworks in the correct order.
+          <b>Start with what you know.</b> Select only the data areas present in the file. You can
+          review every mapping and validation issue before anything is imported.
         </div>
       </Alert>
 
-      <div className="flex items-center gap-3 flex-wrap">
-        <h3 className="text-[16px] leading-[18px] font-bold text-sw-title">What are you importing?</h3>
-        {schemaLive ? (
+      <div className="u_import-section-title">
+        <div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h3 className="text-[16px] leading-[18px] font-bold text-sw-title">What is included in this file?</h3>
+            {schemaLive ? (
           <Tag tone="done">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-sw-green inline-block" />
               {schemaRemote ? 'Latest organisation fields loaded' : 'Template fields ready'}
             </span>
           </Tag>
-        ) : (
+            ) : (
           <Tag tone="none">
             <span className="inline-flex items-center gap-1.5">
               <Spinner className="!w-3 !h-3" /> Preparing fields…
             </span>
           </Tag>
-        )}
+            )}
+          </div>
+          <p>Select every data area present in the client&apos;s spreadsheet. We will combine shared employee fields automatically.</p>
+        </div>
+        <div className="u_import-presets" aria-label="Selection shortcuts">
+          <span>Quick select:</span>
+          <button type="button" onClick={onSelectAll} className={selected.length === Object.keys(TYPES).length ? 'is-active' : ''}>All data</button>
+          <button type="button" onClick={onEmployeeOnly} className={selected.length === 1 && selected[0] === 22 ? 'is-active' : ''}>Employee only</button>
+        </div>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -70,12 +88,7 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
               key={t.code}
               type="button"
               onClick={() => onToggle(t.code)}
-              className={
-                'text-left rounded-[5px] border px-4 py-3.5 flex items-center gap-3 transition ' +
-                (on
-                  ? 'border-sw-blue bg-sw-lightblue'
-                  : 'border-sw-border bg-white hover:border-sw-cornblue')
-              }
+              className={'u_import-type-card ' + (on ? 'is-selected' : '')}
             >
               <span
                 className={
@@ -86,6 +99,10 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
                 {on ? '✓' : ''}
               </span>
 
+              <span className={`u_import-type-card__badge u_import-type-card__badge--${t.code}`}>
+                {TYPE_BADGE[t.code]}
+              </span>
+
               <span className="flex-1 min-w-0">
                 <span className="block font-bold text-sw-title text-[14px]">{t.label}</span>
                 <span className="block text-[12px] mt-0.5">
@@ -94,15 +111,16 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
                 </span>
               </span>
 
-              <span className="text-[12px] font-semibold text-sw-font shrink-0">
-                {colsFor(t.code)} fields
+              <span className="u_import-type-card__meta">
+                {on && <b>{ordinal(order.indexOf(t.code) + 1)} to import</b>}
+                <span>{colsFor(t.code)} fields</span>
               </span>
             </button>
           );
         })}
       </div>
 
-      <div className="rounded-[5px] border border-sw-border bg-white px-5 py-4 flex items-center justify-between gap-5 flex-wrap">
+      <div className="u_import-selection-summary">
         <div className="min-w-0">
           <div className="text-[14px]">
             <b className="text-sw-title">{savings.sheets} template{savings.sheets === 1 ? '' : 's'} selected</b>
@@ -118,8 +136,8 @@ export default function StepSelect({ selected, onToggle, onNext, schemas, schema
             Import order: {order.map((c) => TYPES[c].label).join(' → ')}
           </div>
         </div>
-        <Button onClick={onNext} disabled={!selected.length}>
-          Continue to file
+        <Button onClick={onNext} disabled={!selected.length} className="u_import-next-action">
+          Next: choose source file <span aria-hidden="true">→</span>
         </Button>
       </div>
     </div>

@@ -7,6 +7,7 @@ import PolicySheetModal from './components/PolicySheetModal';
 import HRMSPlatformModal from './components/HRMSPlatformModal';
 import CompanyList from './components/CompanyList';
 import './App.css';
+import './enhancements.css';
 
 function App() {
   const query = new URLSearchParams(window.location.search);
