@@ -12,6 +12,7 @@ function App() {
   const query = new URLSearchParams(window.location.search);
   const embedded = query.get('embedded') === '1';
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingInquiry, setEditingInquiry] = useState(null);
   const [showSOPModal, setShowSOPModal] = useState(false);
   const [showCreateOrgModal, setShowCreateOrgModal] = useState(false);
   const [showPolicySheet, setShowPolicySheet] = useState(false);
@@ -38,14 +39,46 @@ function App() {
   }, [companies]);
 
   const handleAddClick = () => {
+    setEditingInquiry(null);
+    setShowAddModal(true);
+  };
+
+  const handleEdit = (inquiry) => {
+    setEditingInquiry(inquiry);
     setShowAddModal(true);
   };
 
   const handleAddModalClose = () => {
     setShowAddModal(false);
+    setEditingInquiry(null);
   };
 
   const handleAddModalSave = (formData, sopChecks) => {
+    if (editingInquiry) {
+      setInquiries(prev => prev.map(inquiry => inquiry.id === editingInquiry.id ? {
+        ...inquiry,
+        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        company: formData.companyName,
+        email: formData.email,
+        mobile: `${formData.phoneCode || ''}${formData.phoneNumber || ''}`,
+        employees: formData.numberOfEmployees,
+        country: formData.country,
+        status: formData.status,
+        industry: formData.industry,
+        partner: formData.partner,
+        extraDescEnabled: formData.extraDescEnabled || false,
+        extraDescription: formData.extraDescription || '',
+        sop: Boolean(sopChecks.shiftPolicy || sopChecks.attendancePolicy || sopChecks.leavePolicy),
+        sopChecks,
+        statusUpdatedOn: new Date().toLocaleString('en-GB', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+        }).replace(',', ''),
+      } : inquiry));
+      setShowAddModal(false);
+      setEditingInquiry(null);
+      return;
+    }
     const newInquiry = {
       id: inquiries.length + 1,
       name: `${formData.firstName} ${formData.lastName}`,
@@ -226,6 +259,7 @@ function App() {
             inquiries={inquiries}
             onAddClick={handleAddClick}
             onDelete={handleDelete}
+            onEdit={handleEdit}
             onCreateOrg={handleCreateOrg}
             onView={handleViewPolicy}
             onDownload={handleDownloadPolicy}
@@ -244,6 +278,9 @@ function App() {
         <AddInquiryModal
           onClose={handleAddModalClose}
           onSave={handleAddModalSave}
+          mode={editingInquiry ? 'edit' : 'add'}
+          initialData={editingInquiry ? inquiryToForm(editingInquiry) : undefined}
+          initialSopChecks={editingInquiry?.sopChecks || (editingInquiry?.sop ? { attendancePolicy: true, leavePolicy: true } : undefined)}
         />
       )}
 
@@ -453,4 +490,25 @@ function readStored(key, fallback) {
   } catch {
     return fallback();
   }
+}
+
+function inquiryToForm(inquiry) {
+  const names = String(inquiry.name || '').trim().split(/\s+/);
+  const mobile = String(inquiry.mobile || '');
+  const phoneMatch = mobile.match(/^(\+\d{1,3})(.*)$/);
+  return {
+    companyName: inquiry.company || '',
+    firstName: names.shift() || '',
+    lastName: names.join(' '),
+    email: inquiry.email || '',
+    phoneCode: phoneMatch?.[1] || '+91',
+    phoneNumber: phoneMatch?.[2]?.replace(/^-/, '') || mobile,
+    numberOfEmployees: inquiry.employees || '1-5',
+    country: inquiry.country || '',
+    industry: inquiry.industry || '',
+    status: inquiry.status || 'New',
+    partner: inquiry.partner || 'Partner',
+    extraDescEnabled: inquiry.extraDescEnabled || false,
+    extraDescription: inquiry.extraDescription || '',
+  };
 }

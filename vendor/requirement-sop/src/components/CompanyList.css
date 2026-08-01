@@ -107,15 +107,24 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  overflow-x: auto;
+  overflow-x: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .company-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 1300px;
+  min-width: 0;
+  table-layout: fixed;
 }
+.company-table th:nth-child(1) { width: 14%; }
+.company-table th:nth-child(2) { width: 13%; }
+.company-table th:nth-child(3) { width: 10%; }
+.company-table th:nth-child(4) { width: 10%; }
+.company-table th:nth-child(5) { width: 10%; }
+.company-table th:nth-child(6) { width: 7%; }
+.company-table th:nth-child(7) { width: 8%; }
+.company-table th:nth-child(8) { width: 8%; }
 
 .company-table th {
   padding: 12px 14px;
@@ -134,6 +143,8 @@
   color: #334155;
   border-bottom: 1px solid #f1f5f9;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .company-name-cell a {
@@ -264,4 +275,47 @@ input:checked + .slider:before {
 
 .page-dots {
   padding: 0 4px;
+}
+
+/* Embedded Superworks refresh */
+.overview-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-bottom: 18px; }
+.overview-card { position: relative; overflow: hidden; min-height: 96px; padding: 15px 17px; border: 1px solid #e3e7ef; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(27,39,65,.035); transform: none; transition: border-color .18s ease, box-shadow .18s ease; }
+.overview-card:hover { transform: none; box-shadow: 0 5px 14px rgba(27,39,65,.07); }
+.overview-card::after { content: ''; position: absolute; right: -21px; top: -24px; width: 72px; height: 72px; border-radius: 50%; opacity: .11; background: currentColor; }
+.overview-card span { display: block; color: #6f7890; font-size: 11px; font-weight: 600; }
+.overview-card strong { display: block; margin: 4px 0 2px; color: #20283a; font-size: 24px; line-height: 1.15; }
+.overview-card small { color: #969daf; font-size: 10px; }
+.overview-card.blue { color: #0077ff; border-top: 2px solid #0077ff; }
+.overview-card.green { color: #22a866; border-top: 2px solid #22a866; }
+.overview-card.amber { color: #f59e0b; border-top: 2px solid #f59e0b; }
+.overview-card.violet { color: #7c5cff; border-top: 2px solid #7c5cff; }
+.company-list-page { padding: 22px; background: #f7f9fc; }
+.company-header-bar { align-items: flex-end; margin-bottom: 18px; }
+.company-eyebrow { margin-bottom: 7px; color: #0077ff; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.header-left h2 { font-size: 22px; color: #20283a; }
+.header-left p { margin: 4px 0 0; color: #747d92; font-size: 12px; }
+.header-filters { justify-content: flex-end; }
+.header-filters .search-box { width: 245px; height: 38px; padding: 0 11px; border-color: #dfe4ee; }
+.header-filters .filter-select, .filter-badge-btn, .export-btn { height: 38px; border-radius: 6px; }
+.export-btn { padding: 0 13px; color: #0077ff; font-weight: 700; }
+.company-overview { margin-bottom: 18px; }
+.company-table-container { border-color: #e3e7ef; box-shadow: 0 3px 12px rgba(27,39,65,.04); }
+.company-table th { height: 44px; color: #59637a; background: #f8faff; }
+.company-table td { height: 48px; color: #333c50; }
+.company-table tbody tr { transition: background .18s ease; }
+.company-table tbody tr:hover { background: #f7fbff; }
+.company-name-cell a { color: #0077ff; }
+.stage-select { height: 30px; border-color: #dfe4ee; }
+.company-pagination-footer { padding: 2px 0; }
+@media (max-width: 1100px) { .company-header-bar { align-items: flex-start; } .header-filters { justify-content: flex-start; } .overview-grid { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 760px) { .company-list-page { padding: 16px; } .header-filters, .header-filters .search-box { width: 100%; } .overview-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1400px) {
+  .company-table th:nth-child(2), .company-table td:nth-child(2),
+  .company-table th:nth-child(6), .company-table td:nth-child(6),
+  .company-table th:nth-child(10), .company-table td:nth-child(10) { display: none; }
+}
+@media (max-width: 1050px) {
+  .company-table th:nth-child(7), .company-table td:nth-child(7),
+  .company-table th:nth-child(11), .company-table td:nth-child(11),
+  .company-table th:nth-child(12), .company-table td:nth-child(12) { display: none; }
 }

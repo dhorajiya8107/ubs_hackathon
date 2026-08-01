@@ -24,7 +24,7 @@ const STEPS = [
 export function TopBar() {
   return (
     <header className="sw-topbar bg-white border-b border-sw-border flex-shrink-0">
-      <div className="px-5 h-[61px] flex items-center gap-4">
+      <div className="pl-5 pr-12 h-[61px] flex items-center gap-4">
         <Logo />
         <div className="flex-1" />
         <NotificationBell />

@@ -405,6 +405,162 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
   min-height: 50px; padding-inline: 24px; align-items: stretch; background: var(--color-sw-surface);
 }
 .implementation-workspace .u_route-tabs button { height: 50px; font-weight: 700; }
+
+/* Task timer follows the HRMS status/button language. */
+.sw-task-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 3px 4px 3px 9px;
+  border: 1px solid var(--color-sw-border);
+  border-radius: 5px;
+  background: var(--color-sw-surface);
+}
+.sw-task-timer__dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #ffa700;
+}
+.sw-task-timer__value {
+  min-width: 62px;
+  color: var(--color-sw-title);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.sw-task-timer.is-running {
+  border-color: #007aff;
+  box-shadow: 0 0 0 2px rgb(0 122 255 / 8%);
+}
+.sw-task-timer.is-running .sw-task-timer__dot {
+  background: #007aff;
+  box-shadow: 0 0 0 4px rgb(0 122 255 / 12%);
+  animation: sw-timer-pulse 1.6s ease-in-out infinite;
+}
+.sw-task-timer.is-complete { background: #60b15815; }
+.sw-task-timer.is-complete .sw-task-timer__dot { background: #60b158; }
+.sw-task-timer__action {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+  transition: background-color .16s ease, color .16s ease;
+}
+.sw-task-timer__action.is-start { border-color: #007aff; color: #007aff; }
+.sw-task-timer__action.is-start:hover { background: #007aff; color: #fff; }
+.sw-task-timer__action.is-pause { border-color: #ffa700; color: #a96f00; background: rgb(255 167 0 / 8%); }
+.sw-task-timer__action.is-pause:hover { background: #ffa700; color: #fff; }
+.sw-task-timer__reset {
+  height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #ff6961;
+  font-size: 11px;
+  font-weight: 700;
+}
+.sw-task-timer__reset:hover { background: rgb(255 105 97 / 10%); }
+@keyframes sw-timer-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+.sw-stage-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgb(0 122 255 / 24%);
+  border-radius: 4px;
+  background: rgb(0 122 255 / 6%);
+  color: var(--color-sw-font);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sw-stage-time__icon { color: #007aff; font-size: 14px; line-height: 1; }
+.sw-stage-time strong {
+  color: #007aff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: .02em;
+}
+.sw-profile-timer {
+  position: absolute;
+  top: 4px;
+  left: calc(100% + 8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgb(0 122 255 / 25%);
+  border-radius: 50%;
+  background: rgb(0 122 255 / 7%);
+  color: #007aff;
+  box-shadow: 0 0 0 3px rgb(0 122 255 / 6%);
+  animation: sw-profile-timer-ring 1.8s ease-in-out infinite;
+  cursor: pointer;
+}
+.sw-profile-active-timer__head i {
+  width: 6px;
+  height: 6px;
+  display: inline-block;
+  border-radius: 50%;
+  background: #007aff;
+  box-shadow: 0 0 0 3px rgb(0 122 255 / 12%);
+  animation: sw-timer-pulse 1.6s ease-in-out infinite;
+}
+@keyframes sw-profile-timer-ring {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(0 122 255 / 6%); }
+  50% { box-shadow: 0 0 0 5px rgb(0 122 255 / 12%); }
+}
+.sw-profile-active-timer {
+  display: block;
+  padding: 11px 16px 12px;
+  border-bottom: 1px solid var(--color-sw-border);
+  border-left: 3px solid #007aff;
+  background: rgb(0 122 255 / 6%);
+  transition: background-color .16s ease;
+}
+.sw-profile-active-timer:hover { background: rgb(0 122 255 / 10%); }
+.sw-profile-active-timer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #007aff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.sw-profile-active-timer__head > span { display: inline-flex; align-items: center; gap: 7px; }
+.sw-profile-active-timer__head strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: .02em;
+}
+.sw-profile-active-timer__task {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--color-sw-title);
+  font-size: 12px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-profile-active-timer__company { display: block; margin-top: 2px; color: var(--color-sw-font); font-size: 10px; }
 .implementation-view { padding: 22px 24px 32px; }
 .implementation-health-alert { position: relative; }
 .implementation-health-alert::before {

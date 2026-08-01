@@ -9,20 +9,25 @@ const CompanyList = ({ companies, onViewCompanyHRMS, onBackToInquiries }) => {
     c.owner.toLowerCase().includes(searchText.toLowerCase()) ||
     c.orgId.toLowerCase().includes(searchText.toLowerCase())
   );
+  const activeCompanies = companies.filter(company => company.status).length;
+  const paidCompanies = companies.filter(company => company.isPaid).length;
+  const activeEmployees = companies.reduce((total, company) => total + (Number(company.activeEmp) || 0), 0);
 
   return (
     <div className="company-list-page">
       {/* Top Bar Header */}
       <div className="company-header-bar">
         <div className="header-left">
-          <h2><span className="count-number">{companies.length}</span> Companies</h2>
+          <div className="company-eyebrow">Requirement Gathering / Companies</div>
+          <h2>Client companies</h2>
+          <p>Manage converted organisations and open their HRMS workspace.</p>
         </div>
         <div className="header-filters">
           <div className="search-box">
             <span className="search-icon">🔍</span>
             <input 
               type="text" 
-              placeholder="Search" 
+              placeholder="Search company, owner or org ID"
               value={searchText} 
               onChange={e => setSearchText(e.target.value)} 
             />
@@ -55,13 +60,20 @@ const CompanyList = ({ companies, onViewCompanyHRMS, onBackToInquiries }) => {
           </select>
 
           <button className="filter-badge-btn" title="Filters">
-            Filter ⚡ <span className="badge-count">1</span>
+            Filters <span className="badge-count">1</span>
           </button>
 
           <button className="export-btn" title="Export">
-            📥
+            Export
           </button>
         </div>
+      </div>
+
+      <div className="overview-grid company-overview" aria-label="Company overview">
+        <div className="overview-card blue"><span>Total companies</span><strong>{companies.length}</strong><small>Converted client accounts</small></div>
+        <div className="overview-card green"><span>Active companies</span><strong>{activeCompanies}</strong><small>Currently enabled</small></div>
+        <div className="overview-card violet"><span>Paid accounts</span><strong>{paidCompanies}</strong><small>Billing status confirmed</small></div>
+        <div className="overview-card amber"><span>Active employees</span><strong>{activeEmployees}</strong><small>Across all organisations</small></div>
       </div>
 
       {/* Main Table */}

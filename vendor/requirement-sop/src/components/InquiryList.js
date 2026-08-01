@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './InquiryList.css';
 
-const InquiryList = ({ inquiries, onAddClick, onDelete, onCreateOrg, onView, onDownload }) => {
+const InquiryList = ({ inquiries, onAddClick, onDelete, onEdit, onCreateOrg, onView, onDownload }) => {
   const [searchText, setSearchText] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [entriesPerPage] = useState(20);
@@ -17,6 +17,9 @@ const InquiryList = ({ inquiries, onAddClick, onDelete, onCreateOrg, onView, onD
   const totalPages = Math.ceil(filteredInquiries.length / entriesPerPage) || 1;
   const startIdx = (currentPage - 1) * entriesPerPage;
   const paginatedInquiries = filteredInquiries.slice(startIdx, startIdx + entriesPerPage);
+  const activeSopCount = inquiries.filter(inquiry => inquiry.sop).length;
+  const newCount = inquiries.filter(inquiry => inquiry.status === 'New').length;
+  const organisationReadyCount = inquiries.filter(inquiry => inquiry.sop && inquiry.company).length;
 
   const renderPageButtons = () => {
     const pages = [];
@@ -64,18 +67,18 @@ const InquiryList = ({ inquiries, onAddClick, onDelete, onCreateOrg, onView, onD
     <div className="inquiry-page">
       {/* Header */}
       <div className="inquiry-header">
-        <div className="inquiry-breadcrumb">Inquiry List</div>
+        <div className="inquiry-breadcrumb">Requirement Gathering / Inquiries</div>
         <div className="inquiry-title-row">
           <div className="inquiry-title-left">
             <span className="inquiry-count">{filteredInquiries.length}</span>
-            <h1>Inquiry</h1>
+            <div><h1>Client inquiries</h1><p>Capture requirements, select an SOP and move each client towards onboarding.</p></div>
           </div>
           <div className="inquiry-filters">
             <div className="search-box">
               <span className="search-icon">🔍</span>
               <input
                 type="text"
-                placeholder="Search"
+                placeholder="Search name, company or email"
                 value={searchText}
                 onChange={e => setSearchText(e.target.value)}
               />
@@ -93,10 +96,17 @@ const InquiryList = ({ inquiries, onAddClick, onDelete, onCreateOrg, onView, onD
               <option>Closed</option>
             </select>
             <button className="add-btn" onClick={onAddClick} title="Add Inquiry">
-              +
+              <span>+</span> Add inquiry
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="overview-grid" aria-label="Inquiry overview">
+        <div className="overview-card blue"><span>Total inquiries</span><strong>{inquiries.length}</strong><small>All captured client requests</small></div>
+        <div className="overview-card green"><span>SOP assigned</span><strong>{activeSopCount}</strong><small>Ready for standardised delivery</small></div>
+        <div className="overview-card amber"><span>New inquiries</span><strong>{newCount}</strong><small>Waiting for first action</small></div>
+        <div className="overview-card violet"><span>Organisation ready</span><strong>{organisationReadyCount}</strong><small>Company and SOP available</small></div>
       </div>
 
       {/* Table */}
@@ -147,6 +157,12 @@ const InquiryList = ({ inquiries, onAddClick, onDelete, onCreateOrg, onView, onD
                     <button className="action-btn" title="More actions">•••</button>
                   </div>
                   <div className="action-icons">
+                    <button className="action-icon-btn edit" title="Edit inquiry" onClick={() => onEdit(inquiry)}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                      </svg>
+                    </button>
                     <button
                       className="action-icon-btn delete"
                       title="Delete"
@@ -194,18 +210,6 @@ const InquiryList = ({ inquiries, onAddClick, onDelete, onCreateOrg, onView, onD
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                         <polyline points="7 10 12 15 17 10" />
                         <line x1="12" y1="15" x2="12" y2="3" />
-                      </svg>
-                    </button>
-                    <button
-                      className="action-icon-btn delete"
-                      title="Delete"
-                      onClick={() => onDelete(inquiry.id)}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                        <line x1="10" y1="11" x2="10" y2="17" />
-                        <line x1="14" y1="11" x2="14" y2="17" />
                       </svg>
                     </button>
                   </div>

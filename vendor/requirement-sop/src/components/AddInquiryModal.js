@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import './AddInquiryModal.css';
 
-const AddInquiryModal = ({ onClose, onSave }) => {
-  const [formData, setFormData] = useState({
+const AddInquiryModal = ({ onClose, onSave, initialData, initialSopChecks, mode = 'add' }) => {
+  const [formData, setFormData] = useState(() => ({
     companyName: '',
     firstName: '',
     lastName: '',
@@ -14,12 +14,14 @@ const AddInquiryModal = ({ onClose, onSave }) => {
     industry: '',
     status: 'New',
     partner: 'Partner',
-  });
+    ...initialData,
+  }));
 
-  const [sopChecks, setSopChecks] = useState({
+  const [sopChecks, setSopChecks] = useState(() => ({
     attendancePolicy: false,
     leavePolicy: false,
-  });
+    ...initialSopChecks,
+  }));
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -38,7 +40,7 @@ const AddInquiryModal = ({ onClose, onSave }) => {
       <div className="add-inquiry-modal" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="add-inquiry-modal-header">
-          <h2>Add Inquiry</h2>
+          <h2>{mode === 'edit' ? 'Edit Inquiry' : 'Add Inquiry'}</h2>
           <button className="close-btn" onClick={onClose}>✕</button>
         </div>
 
@@ -255,7 +257,7 @@ const AddInquiryModal = ({ onClose, onSave }) => {
         {/* Footer */}
         <div className="add-inquiry-modal-footer">
           <button className="btn-cancel" onClick={onClose}>Cancel</button>
-          <button className="btn-save" onClick={handleSave}>Save</button>
+          <button className="btn-save" onClick={handleSave}>{mode === 'edit' ? 'Save changes' : 'Save'}</button>
         </div>
       </div>
     </div>

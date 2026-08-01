@@ -22,6 +22,17 @@ import { useSession } from '@/lib/auth';
 import { roleOnPlan } from '@/lib/notifications';
 
 const slug = (name) => (name || 'client').replace(/\s+/g, '-').toLowerCase();
+const timerSeconds = (task, now = Date.now()) =>
+  Math.max(0, Number(task.timeSpentSeconds) || 0) +
+  (task.timerStartedAt ? Math.max(0, Math.floor((now - Date.parse(task.timerStartedAt)) / 1000)) : 0);
+
+const formatTimer = (seconds) => {
+  const value = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(value / 3600);
+  const minutes = Math.floor((value % 3600) / 60);
+  const secs = value % 60;
+  return [hours, minutes, secs].map((part) => String(part).padStart(2, '0')).join(':');
+};
 
 /**
  * Implementation plan — the "Estimated Implementation Plan" sheet, in-product.
@@ -44,6 +55,7 @@ export default function ImplementationPage() {
   const [meetingModule, setMeetingModule] = useState('');
   const [meetingDate, setMeetingDate] = useState('');
   const [activeView, setActiveView] = useState('overview');
+  const [timerNow, setTimerNow] = useState(0);
   const initialAccountLoaded = useRef(false);
 
   const flash = (m) => toast.success(m);
@@ -185,6 +197,88 @@ export default function ImplementationPage() {
       ),
     }));
   }, []);
+
+  const hasRunningTimer = plan.tasks.some((task) => task.timerStartedAt);
+  useEffect(() => {
+    if (!hasRunningTimer) return undefined;
+    const interval = window.setInterval(() => setTimerNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [hasRunningTimer]);
+
+  const persistTimerPlan = (nextPlan) => {
+    if (!nextPlan.id && !nextPlan.companyName?.trim()) return;
+    savePlan(nextPlan)
+      .then(() => setMode(getMode()))
+      .catch(() => toast.error('Timer could not be saved', {
+        description: 'Check the connection and try the timer action again.',
+      }));
+  };
+
+  const startTaskTimer = (stageId, name) => {
+    // Event-time snapshot is intentionally impure; it is never evaluated during render.
+    // eslint-disable-next-line react-hooks/purity
+    const now = Date.now();
+    const startedAt = new Date(now).toISOString();
+    setTimerNow(now);
+    const nextPlan = {
+      ...plan,
+      tasks: plan.tasks.map((task) => {
+        if (task.stageId === stageId && task.name === name) {
+          return task.timerStartedAt ? task : { ...task, timerStartedAt: startedAt };
+        }
+        if (!task.timerStartedAt) return task;
+        return {
+          ...task,
+          timeSpentSeconds: timerSeconds(task, now),
+          timerStartedAt: null,
+        };
+      }),
+    };
+    setPlan(nextPlan);
+    persistTimerPlan(nextPlan);
+
+    // A support user can own several accounts, but only one work timer should
+    // run at a time. Stop and persist any timer left running in another plan.
+    (myPlans || []).forEach((otherPlan) => {
+      if (otherPlan.id === nextPlan.id || !otherPlan.tasks?.some((task) => task.timerStartedAt)) return;
+      const stoppedPlan = {
+        ...otherPlan,
+        tasks: otherPlan.tasks.map((task) => task.timerStartedAt
+          ? { ...task, timeSpentSeconds: timerSeconds(task, now), timerStartedAt: null }
+          : task),
+      };
+      persistTimerPlan(stoppedPlan);
+    });
+  };
+
+  const pauseTaskTimer = (stageId, name) => {
+    // Event-time snapshot is intentionally impure; it is never evaluated during render.
+    // eslint-disable-next-line react-hooks/purity
+    const now = Date.now();
+    const nextPlan = {
+      ...plan,
+      tasks: plan.tasks.map((task) =>
+        task.stageId === stageId && task.name === name
+          ? { ...task, timeSpentSeconds: timerSeconds(task, now), timerStartedAt: null }
+          : task
+      ),
+    };
+    setPlan(nextPlan);
+    persistTimerPlan(nextPlan);
+  };
+
+  const resetTaskTimer = (stageId, name) => {
+    const nextPlan = {
+      ...plan,
+      tasks: plan.tasks.map((task) =>
+        task.stageId === stageId && task.name === name
+          ? { ...task, timeSpentSeconds: 0, timerStartedAt: null }
+          : task
+      ),
+    };
+    setPlan(nextPlan);
+    persistTimerPlan(nextPlan);
+  };
 
   const setContact = (i, patch) =>
     setPlan((p) => ({
@@ -594,6 +688,11 @@ export default function ImplementationPage() {
                   </Tag>
                   <Tag tone="info">{stage.kind}</Tag>
                   {stage.slipDays > 0 && <Tag tone="error">+{stage.slipDays}d late</Tag>}
+                  <span className="sw-stage-time" title={`Total time spent in ${stage.name}`}>
+                    <span className="sw-stage-time__icon" aria-hidden="true">◷</span>
+                    <span>Total time</span>
+                    <strong>{formatTimer(stage.tasks.reduce((total, task) => total + timerSeconds(task, timerNow), 0))}</strong>
+                  </span>
 
                   <div className="ml-auto flex items-center gap-2 flex-wrap">
                     <label className="text-[12px] font-semibold text-sw-font">Set expected</label>
@@ -610,6 +709,7 @@ export default function ImplementationPage() {
                     <thead>
                       <tr>
                         <th style={{ minWidth: 420 }}>Particulars</th>
+                        <th style={{ minWidth: 190 }}>Time spent</th>
                         <th>Expected date</th>
                         <th>Completion date</th>
                         <th>Participants</th>
@@ -628,6 +728,27 @@ export default function ImplementationPage() {
                                 {t.completionDate ? '✓' : ''}
                               </span>
                               <span className={t.completionDate ? 'text-sw-title font-semibold' : ''}>{t.name}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <div className={'sw-task-timer ' + (t.timerStartedAt ? 'is-running' : t.completionDate ? 'is-complete' : '')}>
+                              <span className="sw-task-timer__dot" aria-hidden="true" />
+                              <span className="sw-task-timer__value">{formatTimer(timerSeconds(t, timerNow))}</span>
+                              <button
+                                type="button"
+                                onClick={() => t.timerStartedAt ? pauseTaskTimer(stage.id, t.name) : startTaskTimer(stage.id, t.name)}
+                                className={'sw-task-timer__action ' + (t.timerStartedAt ? 'is-pause' : 'is-start')}
+                                title={t.timerStartedAt ? 'Pause time tracking' : 'Start time tracking'}
+                              >
+                                {t.timerStartedAt ? 'Pause' : 'Start'}
+                              </button>
+                              {(timerSeconds(t, timerNow) > 0) && (
+                                <button type="button" onClick={() => resetTaskTimer(stage.id, t.name)}
+                                  className="sw-task-timer__reset"
+                                  title="Reset tracked time">
+                                  Reset
+                                </button>
+                              )}
                             </div>
                           </td>
                           <td>

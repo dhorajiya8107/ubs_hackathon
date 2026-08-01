@@ -9,6 +9,20 @@ import { planStats } from '@/lib/implementation';
 import { Tag } from '@/components/ui';
 import { useUserTheme } from '@/lib/theme';
 
+const elapsedSeconds = (task, now) =>
+  Math.max(0, Number(task?.timeSpentSeconds) || 0) +
+  (task?.timerStartedAt && now
+    ? Math.max(0, Math.floor((now - Date.parse(task.timerStartedAt)) / 1000))
+    : 0);
+
+const formatElapsed = (seconds) => {
+  const value = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(value / 3600);
+  const minutes = Math.floor((value % 3600) / 60);
+  const secs = value % 60;
+  return [hours, minutes, secs].map((part) => String(part).padStart(2, '0')).join(':');
+};
+
 /**
  * Who is signed in, and what they are carrying.
  *
@@ -24,6 +38,7 @@ export default function UserMenu() {
   const user = useSession();
   const [plans, setPlans] = useState([]);
   const [open, setOpen] = useState(false);
+  const [timerTick, setTimerTick] = useState(0);
   const ref = useRef(null);
   const { theme, setTheme, syncState } = useUserTheme(user?.id);
 
@@ -45,6 +60,30 @@ export default function UserMenu() {
   }, [open]);
 
   const work = useMemo(() => workloadFor(plans, user), [plans, user]);
+
+  const activeTimer = (() => {
+    for (const activePlan of work.plans) {
+      const task = activePlan.tasks?.find((item) => item.timerStartedAt);
+      if (task) return {
+        planId: activePlan.id,
+        companyName: activePlan.companyName || 'Untitled plan',
+        stageId: task.stageId,
+        task,
+      };
+    }
+    return null;
+  })();
+  const activeTimerStartedAt = activeTimer?.task.timerStartedAt;
+
+  useEffect(() => {
+    if (!activeTimerStartedAt) return undefined;
+    const interval = window.setInterval(() => setTimerTick(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [activeTimerStartedAt]);
+
+  const activeTimerValue = activeTimer
+    ? formatElapsed(elapsedSeconds(activeTimer.task, timerTick || Date.parse(activeTimer.task.timerStartedAt)))
+    : null;
 
   const accounts = useMemo(
     () => work.plans.map((p) => {
@@ -89,6 +128,21 @@ export default function UserMenu() {
         </svg>
       </button>
 
+      {activeTimer && (
+        <button
+          type="button"
+          className="sw-profile-timer"
+          title={`Timer running: ${activeTimer.task.name}`}
+          aria-label="Open profile to view the active work timer"
+          onClick={() => setOpen(true)}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="13" r="8" stroke="currentColor" strokeWidth="2" />
+            <path d="M12 9v4l2.5 1.5M9 2h6M12 2v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
+
       {open && (
         <div className="absolute right-0 top-[42px] w-[330px] max-h-[440px] z-50 flex flex-col
                         bg-white border border-sw-border rounded-[5px]
@@ -104,6 +158,21 @@ export default function UserMenu() {
               <div className="mt-1"><Tag tone="info">{user.role}</Tag></div>
             </div>
           </div>
+
+          {activeTimer && (
+            <Link
+              href={`/implementation?plan=${encodeURIComponent(activeTimer.planId)}&view=tasks&stage=${encodeURIComponent(activeTimer.stageId)}`}
+              onClick={() => setOpen(false)}
+              className="sw-profile-active-timer"
+            >
+              <span className="sw-profile-active-timer__head">
+                <span><i /> Active timer</span>
+                <strong>{activeTimerValue}</strong>
+              </span>
+              <span className="sw-profile-active-timer__task">{activeTimer.task.name}</span>
+              <span className="sw-profile-active-timer__company">{activeTimer.companyName} · Open task</span>
+            </Link>
+          )}
 
           <div className="px-4 py-2.5 border-b border-sw-border flex items-center justify-between">
             <span className="text-[12px] font-bold text-sw-font uppercase tracking-wider">
