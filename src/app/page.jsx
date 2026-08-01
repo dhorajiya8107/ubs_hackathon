@@ -387,7 +387,7 @@ export default function Page() {
 
   return (
     <>
-      <TopBar mode={mode} />
+      <TopBar />
 
       <div className="sw-shell">
         <SideNav

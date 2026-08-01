@@ -6,9 +6,18 @@ import { Button, Card, Tag, Alert, Stat, Spinner } from '@/components/ui';
 import { TopBar, SideNav, ContentHeader, ContentBody, FilterBar, FilterSelect } from '@/components/Shell';
 import {
   STAGES, TOTAL_TASKS, RESPONSIBILITIES, SUBSCRIPTION_PRODUCTS,
-  blankPlan, planStats, planToRows,
+  blankPlan, planStats, planToSheet,
 } from '@/lib/implementation';
-import { savePlan, subscribePlans, getMode } from '@/lib/db';
+import { sheetFromSpec, downloadStyled } from '@/lib/xlsxStyle';
+import {
+  savePlan, subscribePlans, getMode, logAlert, subscribeAlerts,
+  saveMeeting, deleteMeeting, subscribeMeetings,
+} from '@/lib/db';
+import AlertsPanel from '@/components/AlertsPanel';
+import MeetingLog from '@/components/MeetingLog';
+import { meetingStats, meetingsForStage, handoverSheet } from '@/lib/meetings';
+
+const slug = (name) => (name || 'client').replace(/\s+/g, '-').toLowerCase();
 
 /**
  * Implementation plan — the "Estimated Implementation Plan" sheet, in-product.
@@ -24,6 +33,9 @@ export default function ImplementationPage() {
   const [toast, setToast] = useState(null);
   const [stageFilter, setStageFilter] = useState('');
   const [mode, setMode] = useState(getMode);
+  const [sentLog, setSentLog] = useState([]);
+  const [meetings, setMeetings] = useState([]);
+  const [savingMeeting, setSavingMeeting] = useState(false);
 
   const flash = (m) => { setToast(m); setTimeout(() => setToast(null), 2600); };
 
@@ -31,6 +43,57 @@ export default function ImplementationPage() {
     const unsub = subscribePlans((rows) => { setPlans(rows); setMode(getMode()); });
     return () => unsub();
   }, []);
+
+  // Chase history, so the panel can show "chased 2x" rather than inviting a third
+  useEffect(() => {
+    const unsub = subscribeAlerts((rows) => setSentLog(rows || []));
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    const unsub = subscribeMeetings((rows) => setMeetings(rows || []));
+    return () => unsub();
+  }, []);
+
+  // Meetings belong to a plan; without a saved plan they would have nothing to
+  // hang off, so they are scoped by company name until one exists.
+  const planMeetings = useMemo(
+    () => meetings.filter((m) => (m.planId && m.planId === plan.id) ||
+                                 (!m.planId && m.companyName === plan.companyName)),
+    [meetings, plan.id, plan.companyName]
+  );
+  const mStats = useMemo(() => meetingStats(planMeetings), [planMeetings]);
+
+  const onSaveMeeting = async (meeting) => {
+    setSavingMeeting(true);
+    try {
+      await saveMeeting({ ...meeting, planId: plan.id || null, companyName: plan.companyName || '' });
+      setMode(getMode());
+      flash('Meeting recorded');
+    } finally {
+      setSavingMeeting(false);
+    }
+  };
+
+  const onDeleteMeeting = async (id) => {
+    setSavingMeeting(true);
+    try { await deleteMeeting(id); flash('Meeting removed'); }
+    finally { setSavingMeeting(false); }
+  };
+
+  const onExportHandover = () => {
+    const { sheet, styleMap } = sheetFromSpec(handoverSheet(plan, planMeetings));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, 'Handover');
+    downloadStyled(wb, `handover-${slug(plan.companyName)}.xlsx`, { styleMap });
+    flash('Handover pack exported');
+  };
+
+  const onAlertSent = async (record) => {
+    await logAlert(record);
+    setMode(getMode());
+    flash(`${record.channel === 'whatsapp' ? 'WhatsApp' : 'Email'} opened for ${record.recipientName || 'contact'}`);
+  };
 
   const stats = useMemo(() => planStats(plan), [plan]);
 
@@ -87,11 +150,15 @@ export default function ImplementationPage() {
   };
 
   const onExport = () => {
+    const spec = planToSheet(plan);
+    const { sheet, styleMap } = sheetFromSpec(spec);
     const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet(planToRows(plan));
-    ws['!cols'] = [{ wch: 34 }, { wch: 52 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 26 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Implementation Plan');
-    XLSX.writeFile(wb, `implementation-plan-${(plan.companyName || 'client').replace(/\s+/g, '-').toLowerCase()}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, sheet, 'Implementation Plan');
+    // freeze the banner so the header stays put while scrolling the 36 tasks
+    downloadStyled(wb, `implementation-plan-${slug(plan.companyName)}.xlsx`, {
+      styleMap,
+      freezeRows: spec.titleRows,
+    });
     flash('Exported to Excel');
   };
 
@@ -101,7 +168,7 @@ export default function ImplementationPage() {
 
   return (
     <>
-      <TopBar mode={mode} />
+      <TopBar />
       <div className="sw-shell">
         <SideNav step={0} hasFile={false} />
         <div className="sw-content">
@@ -114,7 +181,8 @@ export default function ImplementationPage() {
                 : 'Five gated meetings, 36 tasks — tracked in the product instead of a spreadsheet'
             }
           >
-            <Button variant="white" onClick={onExport}>Export to Excel</Button>
+            <Button variant="white" onClick={onExport}>Export plan</Button>
+            <Button variant="white" onClick={onExportHandover}>Handover pack</Button>
             <Button onClick={onSave} disabled={saving}>
               {saving ? <><Spinner /> Saving</> : 'Save plan'}
             </Button>
@@ -142,8 +210,12 @@ export default function ImplementationPage() {
                 <Stat value={`${stats.percent}%`} label="Complete" tone="blue" />
                 <Stat value={`${stats.done}/${TOTAL_TASKS}`} label="Tasks done" />
                 <Stat value={stats.worstSlip} label="Days slipped" tone={stats.worstSlip > 0 ? 'red' : 'green'} />
-                <Stat value={plans?.length ?? '—'} label="Saved plans" />
+                <Stat value={mStats.count} label="Meetings held" />
               </div>
+
+              {/* Overdue stages first: the reason to open this page is usually
+                  to find out who is holding things up. */}
+              <AlertsPanel plan={plan} sentLog={sentLog} onSent={onAlertSent} />
 
               {/* ---------------------------------------------- plan header */}
               <Card className="p-5">
@@ -329,6 +401,15 @@ export default function ImplementationPage() {
                     </tbody>
                   </table>
                 </div>
+
+                <MeetingLog
+                  stageId={stage.id}
+                  meetings={meetingsForStage(planMeetings, stage.id)}
+                  contacts={plan.contacts}
+                  onSave={onSaveMeeting}
+                  onDelete={onDeleteMeeting}
+                  busy={savingMeeting}
+                />
               </div>
             ))}
 

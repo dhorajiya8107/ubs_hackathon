@@ -7,7 +7,7 @@ import {
   TopBar, SideNav, ContentHeader, ContentBody,
   FilterBar, FilterSearch, FilterSelect, FilterCount,
 } from '@/components/Shell';
-import { listEmployees, getMode } from '@/lib/db';
+import { listEmployees } from '@/lib/db';
 import { norm } from '@/lib/transform';
 
 /**
@@ -19,7 +19,6 @@ import { norm } from '@/lib/transform';
  */
 export default function EmployeesPage() {
   const [rows, setRows] = useState(null);
-  const [mode, setMode] = useState(getMode);
   const [search, setSearch] = useState('');
   const [source, setSource] = useState('');
 
@@ -27,7 +26,6 @@ export default function EmployeesPage() {
     const list = await listEmployees(1000);
     if (!isAlive()) return;
     setRows(list || []);
-    setMode(getMode());
   }, []);
 
   useEffect(() => {
@@ -57,7 +55,7 @@ export default function EmployeesPage() {
 
   return (
     <>
-      <TopBar mode={mode} />
+      <TopBar />
       <div className="sw-shell">
         <SideNav step={0} hasFile={false} />
         <div className="sw-content">

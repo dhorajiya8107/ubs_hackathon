@@ -96,6 +96,8 @@ const KEYS = {
   schemas: 'sw:importTemplates',
   plans: 'sw:implementationPlans',
   masters: 'sw:masterData',
+  alerts: 'sw:alertLog',
+  meetings: 'sw:meetings',
 };
 
 /* ---------------------------------------------------------------- runs */
@@ -526,6 +528,106 @@ export function subscribePlans(onChange, max = 25) {
   } catch (err) {
     degrade(err);
     listPlans(max).then(onChange).catch(() => onChange([]));
+    return () => {};
+  }
+}
+
+/* -------------------------------------------------------------- meetings */
+
+/**
+ * The record of what was discussed and decided.
+ *
+ * Kept per plan so a handover pack is one query, and so the evidence behind a
+ * client's configuration survives whoever happened to be in the room.
+ */
+export async function saveMeeting(meeting) {
+  const record = { ...meeting, updatedAtISO: new Date().toISOString() };
+  return withFallback(
+    async (fs) => {
+      if (meeting.id) {
+        await setDoc(doc(fs, 'meetings', meeting.id), { ...record, updatedAt: serverTimestamp() }, { merge: true });
+        return { ...record, _stored: 'firestore' };
+      }
+      const ref = await addDoc(collection(fs, 'meetings'), {
+        ...record, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      return { ...record, id: ref.id, _stored: 'firestore' };
+    },
+    () => {
+      const rows = LS.read(KEYS.meetings);
+      const saved = { ...record, id: meeting.id || uid(), _stored: 'local' };
+      LS.write(KEYS.meetings, [saved, ...rows.filter((r) => r.id !== saved.id)]);
+      return saved;
+    }
+  );
+}
+
+export async function deleteMeeting(id) {
+  return withFallback(
+    async (fs) => { await deleteDoc(doc(fs, 'meetings', id)); return true; },
+    () => { LS.write(KEYS.meetings, LS.read(KEYS.meetings).filter((r) => r.id !== id)); return true; }
+  );
+}
+
+export function subscribeMeetings(onChange, max = 200) {
+  const fs = firestore();
+  const local = () => LS.read(KEYS.meetings).slice(0, max);
+  if (!fs) { onChange(local()); return () => {}; }
+  try {
+    return onSnapshot(
+      query(collection(fs, 'meetings'), orderBy('updatedAt', 'desc'), fbLimit(max)),
+      (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => { degrade(err); onChange(local()); }
+    );
+  } catch (err) {
+    degrade(err);
+    onChange(local());
+    return () => {};
+  }
+}
+
+/* ------------------------------------------------------------- alert log */
+
+/**
+ * Every chase that was sent. Without a log the same person gets nudged three
+ * times about the same stage, which is how a useful reminder becomes noise
+ * people mute.
+ */
+export async function logAlert(record) {
+  return withFallback(
+    async (fs) => {
+      const ref = await addDoc(collection(fs, 'alertLog'), { ...record, sentAt: serverTimestamp() });
+      return { id: ref.id, ...record, _stored: 'firestore' };
+    },
+    () => {
+      const saved = { id: uid(), ...record, _stored: 'local' };
+      LS.write(KEYS.alerts, [saved, ...LS.read(KEYS.alerts)].slice(0, 200));
+      return saved;
+    }
+  );
+}
+
+export function subscribeAlerts(onChange, max = 50) {
+  const fs = firestore();
+  if (!fs) {
+    withFallback(
+      async (f) => {
+        const snap = await getDocs(query(collection(f, 'alertLog'), orderBy('sentAt', 'desc'), fbLimit(max)));
+        return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      },
+      () => LS.read(KEYS.alerts).slice(0, max)
+    ).then(onChange);
+    return () => {};
+  }
+  try {
+    return onSnapshot(
+      query(collection(fs, 'alertLog'), orderBy('sentAt', 'desc'), fbLimit(max)),
+      (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      (err) => { degrade(err); onChange(LS.read(KEYS.alerts).slice(0, max)); }
+    );
+  } catch (err) {
+    degrade(err);
+    onChange(LS.read(KEYS.alerts).slice(0, max));
     return () => {};
   }
 }

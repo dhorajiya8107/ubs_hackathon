@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { TYPES, SCHEMA, unionFields, dispatchOrder } from './schema';
+import { STYLES_XML, STYLE, stampCellStyles } from './xlsxStyle';
 
 /**
  * Generate the downloadable import template.
@@ -275,12 +276,29 @@ function buildValidationXml(validations) {
   return `<dataValidations count="${validations.length}">${rules}</dataValidations>`;
 }
 
-function patchImportSheet(arrayBuffer, validations, sheetFile = 'xl/worksheets/sheet1.xml') {
+/**
+ * Header styling, in the same amber/cream palette as the implementation plan.
+ *
+ * Required columns get the accent fill so the `*` is not the only thing marking
+ * them — 94 columns of identical grey is exactly how a required field gets
+ * missed and the import comes back with errors.
+ */
+function headerStyleMap(fields) {
+  const map = {};
+  fields.forEach((d, c) => {
+    map[XLSX.utils.encode_col(c) + '1'] = d.isRequired ? STYLE.accentHeader : STYLE.tableHeader;
+  });
+  return map;
+}
+
+function patchImportSheet(arrayBuffer, validations, styleMap = {}, sheetFile = 'xl/worksheets/sheet1.xml') {
   const files = unzipSync(new Uint8Array(arrayBuffer));
   const target = files[sheetFile];
   if (!target) return arrayBuffer;                       // nothing to patch — ship as-is
 
-  let xml = strFromU8(target);
+  files['xl/styles.xml'] = strToU8(STYLES_XML);
+
+  let xml = stampCellStyles(strFromU8(target), styleMap);
 
   if (xml.includes('<sheetViews>')) {
     xml = xml.replace(/<sheetViews>.*?<\/sheetViews>/s, FROZEN_HEADER_VIEW);
@@ -312,7 +330,7 @@ export function downloadTemplate(selectedTypes, { includeSample = false, extraVa
   const names = selectedTypes.map((t) => TYPES[t].label.toLowerCase().replace(/\s+/g, '-')).join('-');
 
   const raw = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
-  const patched = patchImportSheet(raw, validations);
+  const patched = patchImportSheet(raw, validations, headerStyleMap(fields));
 
   const blob = new Blob([patched], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

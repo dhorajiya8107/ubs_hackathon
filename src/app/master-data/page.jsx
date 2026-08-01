@@ -6,7 +6,7 @@ import { Button, Card, Tag, Alert, Stat, Spinner } from '@/components/ui';
 import {
   TopBar, SideNav, ContentHeader, ContentBody, FilterBar, FilterSearch, FilterCount,
 } from '@/components/Shell';
-import { subscribeMasterValues, saveMasterValue, deleteMasterValue, getMode } from '@/lib/db';
+import { subscribeMasterValues, saveMasterValue, deleteMasterValue } from '@/lib/db';
 import { unionFields, TYPES } from '@/lib/schema';
 import { norm } from '@/lib/transform';
 
@@ -21,14 +21,13 @@ const ALL_TYPES = Object.keys(TYPES).map(Number);
  */
 export default function MasterDataPage() {
   const [created, setCreated] = useState(null);
-  const [mode, setMode] = useState(getMode);
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(null);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(null);
 
   useEffect(() => {
-    const unsub = subscribeMasterValues((map) => { setCreated(map || {}); setMode(getMode()); });
+    const unsub = subscribeMasterValues((map) => setCreated(map || {}));
     return () => unsub();
   }, []);
 
@@ -64,7 +63,6 @@ export default function MasterDataPage() {
       await saveMasterValue(f.field, value);
       setDraft('');
       setAdding(null);
-      setMode(getMode());
     } finally {
       setBusy(null);
     }
@@ -74,7 +72,6 @@ export default function MasterDataPage() {
     setBusy(f.field);
     try {
       await deleteMasterValue(f.field, value);
-      setMode(getMode());
     } finally {
       setBusy(null);
     }
@@ -82,7 +79,7 @@ export default function MasterDataPage() {
 
   return (
     <>
-      <TopBar mode={mode} />
+      <TopBar />
       <div className="sw-shell">
         <SideNav step={0} hasFile={false} />
         <div className="sw-content">

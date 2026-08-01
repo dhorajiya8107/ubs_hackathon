@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Tag } from './ui';
+import { Logo } from './Logo';
 
 /**
  * App shell mirroring the product's import screen:
@@ -18,30 +18,12 @@ const STEPS = [
   { n: 5, label: 'Import' },
 ];
 
-export function TopBar({ mode }) {
+export function TopBar() {
   return (
     <header className="bg-white border-b border-sw-border flex-shrink-0">
       <div className="px-5 h-[61px] flex items-center gap-4">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-white font-black text-lg"
-            style={{ background: 'linear-gradient(135deg,#007aff,#9a5bff)' }}
-          >
-            S
-          </div>
-          <div>
-            <div className="font-extrabold text-sw-title text-[15px] leading-tight">Superworks</div>
-            <div className="text-[10px] font-bold text-sw-blue leading-tight">
-              Data Migration &amp; Mapper
-            </div>
-          </div>
-        </div>
-
+        <Logo />
         <div className="flex-1" />
-
-        <Tag tone={mode?.mode === 'firestore' ? 'done' : 'warn'}>
-          {mode?.mode === 'firestore' ? `Firestore · ${mode.project}` : 'Local storage'}
-        </Tag>
       </div>
     </header>
   );

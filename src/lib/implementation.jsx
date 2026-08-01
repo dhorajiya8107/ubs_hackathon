@@ -173,26 +173,43 @@ export function planStats(plan) {
   };
 }
 
-/** Rows for the Excel export, laid out like the original sheet. */
-export function planToRows(plan) {
-  const rows = [
-    ['Estimated Implementation Plan'],
-    [],
-    ['Company Name', plan.companyName],
-    ['Start Date', plan.startDate],
-    ['Subscription Products', (plan.products || []).join(', ')],
-    ['Expected Completion Date', plan.expectedCompletionDate],
-    [],
-    ['Name', 'Organization', 'Responsibility', 'Designation', 'Mobile #', 'Email'],
-    ...plan.contacts.map((c) => [c.name, c.organization, c.responsibility, c.designation, c.mobile, c.email]),
-    [],
-    ['Particulars', 'Particulars', 'Expected Date', 'Completion Date', 'Participants', 'Remarks'],
-  ];
+/**
+ * The Excel export, laid out and styled like the sheet this replaces.
+ *
+ * Returns the rows plus a parallel `kinds` array saying what each row IS —
+ * title, field, header, stage, task. The styling layer reads that instead of
+ * pattern-matching the text, so a client named "Particulars" doesn't get
+ * rendered as a header row.
+ */
+export function planToSheet(plan) {
+  const rows = [];
+  const kinds = [];
+  const push = (kind, row) => { rows.push(row); kinds.push(kind); };
 
+  push('title', ['Estimated Implementation Plan']);
+  push('blank', []);
+  push('field', ['Company Name', plan.companyName]);
+  push('field', ['Start Date', plan.startDate]);
+  push('field', ['Subscription Products', (plan.products || []).join(', ')]);
+  push('field', ['Expected Completion Date', plan.expectedCompletionDate]);
+  push('blank', []);
+
+  push('header', ['Name', 'Organization', 'Responsibility', 'Designation', 'Mobile #', 'Email']);
+  plan.contacts.forEach((c) =>
+    push('row', [c.name, c.organization, c.responsibility, c.designation, c.mobile, c.email])
+  );
+  push('blank', []);
+
+  push('header', ['Particulars', 'Particulars', 'Expected Date', 'Completion Date', 'Participants', 'Remarks']);
+
+  // Stage name is written once and merged down its task rows, as in the original.
+  const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
   STAGES.forEach((s) => {
     const tasks = plan.tasks.filter((t) => t.stageId === s.id);
+    if (!tasks.length) return;
+    const first = rows.length;
     tasks.forEach((t, i) => {
-      rows.push([
+      push('stage', [
         i === 0 ? s.name : '',
         t.name,
         t.expectedDate,
@@ -201,8 +218,18 @@ export function planToRows(plan) {
         t.remarks || (t.completionDate ? 'Done' : ''),
       ]);
     });
-    rows.push([]);
+    if (tasks.length > 1) {
+      merges.push({ s: { r: first, c: 0 }, e: { r: rows.length - 1, c: 0 } });
+    }
+    push('blank', []);
   });
 
-  return rows;
+  return {
+    rows,
+    kinds,
+    merges,
+    cols: [{ wch: 34 }, { wch: 52 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 26 }],
+    accentCols: [5],   // Remarks — called out in the original sheet
+    titleRows: 1,
+  };
 }

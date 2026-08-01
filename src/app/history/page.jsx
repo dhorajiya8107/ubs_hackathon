@@ -35,7 +35,7 @@ export default function HistoryPage() {
 
   return (
     <>
-      <TopBar mode={mode} />
+      <TopBar />
       <div className="sw-shell">
         <SideNav step={0} hasFile={false} />
         <div className="sw-content">

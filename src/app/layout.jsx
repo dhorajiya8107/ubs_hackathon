@@ -8,7 +8,7 @@ const mulish = Mulish({
 });
 
 export const metadata = {
-  title: 'Superworks · Data Migration & Mapper',
+  title: 'Super Titians · Impl. & Support',
   description: 'Automated employee data import — detect the source, map the columns, fix the rows.',
 };
 

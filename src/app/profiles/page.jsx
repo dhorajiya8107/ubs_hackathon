@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Button, Card, Tag, Spinner, Stat, Alert } from '@/components/ui';
 import { TopBar, SideNav, ContentHeader, ContentBody } from '@/components/Shell';
-import { listProfiles, deleteProfile, getMode } from '@/lib/db';
+import { listProfiles, deleteProfile } from '@/lib/db';
 import { BUILT_IN_PROFILES } from '@/lib/profiles';
 import { TYPES } from '@/lib/schema';
 
@@ -18,7 +18,6 @@ import { TYPES } from '@/lib/schema';
  */
 export default function ProfilesPage() {
   const [saved, setSaved] = useState(null);
-  const [mode, setMode] = useState(getMode);
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(null);
 
@@ -26,7 +25,6 @@ export default function ProfilesPage() {
     const rows = await listProfiles();
     if (!isAlive()) return;
     setSaved(rows || []);
-    setMode(getMode());
   }, []);
 
   useEffect(() => {
@@ -56,7 +54,7 @@ export default function ProfilesPage() {
 
   return (
     <>
-      <TopBar mode={mode} />
+      <TopBar />
       <div className="sw-shell">
         <SideNav step={0} hasFile={false} />
         <div className="sw-content">
