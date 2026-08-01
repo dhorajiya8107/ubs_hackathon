@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import Link from 'next/link';
 import { subscribePlans, subscribeMeetings } from '@/lib/db';
 import {
-  buildNotifications, markRead, readIds, readIdsServer, subscribeRead,
+  buildNotifications, markRead, readMap, readMapServer, readIdsFor, subscribeRead,
 } from '@/lib/notifications';
+import { useSession } from '@/lib/auth';
 import { toast } from '@/components/ui';
 
 /**
@@ -22,6 +23,15 @@ import { toast } from '@/components/ui';
 
 const TOAST_ID = 'sw-reminders';
 
+/* Which side the next move sits with. "3 days late" is not actionable on its
+   own — chasing the client and finishing our own configuration are different
+   jobs, so the feed says which one it is. */
+const SIDE_TAG = {
+  client:     { label: 'Client',     cls: 'bg-[#ffa70015] text-sw-orange' },
+  internal:   { label: 'Us',         cls: 'bg-[#007aff15] text-sw-blue' },
+  unassigned: { label: 'Unassigned', cls: 'bg-[#ff696115] text-sw-red' },
+};
+
 const TONE = {
   info:  { dot: 'bg-sw-blue',   text: 'text-sw-blue',   bg: 'bg-[#007aff15]', label: 'Due today' },
   warn:  { dot: 'bg-sw-orange', text: 'text-sw-orange', bg: 'bg-[#ffa70015]', label: 'Overdue' },
@@ -30,15 +40,16 @@ const TONE = {
 };
 
 export default function NotificationBell() {
+  const user = useSession();
   const [plans, setPlans] = useState([]);
   const [meetings, setMeetings] = useState([]);
   const [open, setOpen] = useState(false);
   const panelRef = useRef(null);
-  const announced = useRef(false);
+  const announced = useRef(null);
 
   // localStorage is an external store; subscribing to it beats syncing it into
   // state inside an effect, which would cascade a render on every mount.
-  const read = useSyncExternalStore(subscribeRead, readIds, readIdsServer);
+  const readAll = useSyncExternalStore(subscribeRead, readMap, readMapServer);
 
   useEffect(() => {
     const a = subscribePlans((rows) => setPlans(rows || []));
@@ -46,8 +57,9 @@ export default function NotificationBell() {
     return () => { a?.(); b?.(); };
   }, []);
 
-  const items = useMemo(() => buildNotifications(plans, meetings), [plans, meetings]);
-  const readSet = useMemo(() => new Set(read), [read]);
+  // Scoped to whoever is signed in — otherwise every account sees the same feed.
+  const items = useMemo(() => buildNotifications(plans, meetings, user), [plans, meetings, user]);
+  const readSet = useMemo(() => new Set(readIdsFor(readAll, user?.id)), [readAll, user?.id]);
   const unread = items.filter((n) => !readSet.has(n.id));
 
   // One summary toast per session — firing one per item would bury the screen
@@ -56,8 +68,9 @@ export default function NotificationBell() {
   // thing on top of each other.
   useEffect(() => {
     if (open) { toast.dismiss(TOAST_ID); return; }
-    if (announced.current || !unread.length) return;
-    announced.current = true;
+    // re-arm on account switch, or signing in as someone else stays silent
+    if (announced.current === user?.id || !unread.length) return;
+    announced.current = user?.id;
     const worst = unread[0];
     const rest = unread.length - 1;
     const level = worst.tone === 'error' ? 'error' : worst.tone === 'warn' ? 'warning' : 'info';
@@ -66,7 +79,7 @@ export default function NotificationBell() {
       description: rest > 0 ? `${worst.body} +${rest} more reminder${rest === 1 ? '' : 's'}` : worst.body,
       action: { label: 'View', onClick: () => setOpen(true) },
     });
-  }, [unread, open]);
+  }, [unread, open, user?.id]);
 
   // click-away
   useEffect(() => {
@@ -83,7 +96,7 @@ export default function NotificationBell() {
     };
   }, [open]);
 
-  const markAllRead = () => markRead(items.map((n) => n.id));
+  const markAllRead = () => markRead(user?.id, items.map((n) => n.id));
 
   return (
     <div className="relative" ref={panelRef}>
@@ -155,6 +168,13 @@ export default function NotificationBell() {
                 >
                   <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${t.dot}`} />
                   <span className="min-w-0">
+                    {/* the company this belongs to, so a person running several
+                        accounts can tell them apart at a glance */}
+                    {n.company && (
+                      <span className="block text-[11px] font-extrabold uppercase tracking-wider text-sw-lightfont mb-0.5 truncate">
+                        {n.company}
+                      </span>
+                    )}
                     <span className="flex items-center gap-2 flex-wrap">
                       <span className="text-[13px] font-bold text-sw-title">{n.title}</span>
                       <span
@@ -162,6 +182,13 @@ export default function NotificationBell() {
                       >
                         {t.label}
                       </span>
+                      {n.side && SIDE_TAG[n.side] && (
+                        <span
+                          className={`text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] ${SIDE_TAG[n.side].cls}`}
+                        >
+                          {SIDE_TAG[n.side].label}
+                        </span>
+                      )}
                     </span>
                     <span className="block text-[12px] text-sw-font mt-0.5">{n.body}</span>
                     {n.meta && (

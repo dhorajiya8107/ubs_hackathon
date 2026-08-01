@@ -52,19 +52,63 @@ export const TONE_BY_SEVERITY = {
 };
 
 /**
- * Build the feed from every plan plus the meeting action items.
- * Sorted worst-first so the thing most likely to blow up is at the top.
+ * What this person has on a given plan.
+ *
+ * Mirrors recipientsFor() in alerts.jsx, which is what decides who a chase
+ * message actually goes to — the bell should not tell you about something you
+ * would never be contacted about.
  */
-export function buildNotifications(plans = [], meetings = []) {
+export function roleOnPlan(plan, user) {
+  if (!user) return null;
+  if (plan?.ownerId && plan.ownerId === user.id) return 'owner';
+
+  const contacts = plan?.contacts || [];
+  const mine = contacts.filter((c) => {
+    const nameHit = c.name?.trim() && c.name.trim() === user.name;
+    const mailHit = c.email?.trim() && c.email.trim().toLowerCase() === user.email.toLowerCase();
+    return nameHit || mailHit;
+  });
+  if (!mine.length) return null;
+
+  if (mine.some((c) => c.responsibility === 'Implementation')) return 'owner';
+  if (mine.some((c) => c.responsibility === 'Supervision')) return 'supervisor';
+  if (mine.some((c) => c.responsibility === 'POC')) return 'poc';
+  return 'contact';
+}
+
+/**
+ * Build the feed for ONE person. Sorted worst-first.
+ *
+ * Scoping matters: signing in as someone else has to change what you see, or
+ * the bell is just a global noticeboard. The rule follows the escalation
+ * ladder that already exists —
+ *
+ *   · owner            → everything on their accounts
+ *   · supervisor / POC → only once it has escalated, which is exactly when
+ *                        alerts.jsx starts copying them into the message
+ *   · everyone else    → nothing
+ *
+ * Without a user (the login screen, or the server render) the feed is empty
+ * rather than global.
+ */
+export function buildNotifications(plans = [], meetings = [], user = null) {
   const out = [];
   const now = today();
+  if (!user) return out;
+
+  const roleByPlanId = new Map();
 
   (plans || []).forEach((plan) => {
     const company = plan.companyName || 'Untitled plan';
+    const role = roleOnPlan(plan, user);
+    roleByPlanId.set(plan.id, role);
+    if (!role) return;
 
     findAlerts(plan).forEach((a) => {
       // dueSoon is advisory; the ask is specifically arrival and overrun
       if (a.severity.id === SEVERITY.dueSoon.id) return;
+      // a supervisor is only copied in at escalation — don't page them earlier
+      if (role !== 'owner' && a.severity.id !== 'escalate') return;
 
       const arrived = a.severity.id === SEVERITY.dueToday.id;
       out.push({
@@ -81,16 +125,27 @@ export function buildNotifications(plans = [], meetings = []) {
           : `${company} — ${a.pendingCount} task${a.pendingCount === 1 ? '' : 's'} still open${
               a.owners.length ? `, with ${a.owners.join(', ')}` : ''
             }.`,
-        meta: a.severity.id === 'escalate' ? 'Supervisor and POC are now copied in' : null,
-        href: '/implementation',
+        // the company, and which side the next move sits with
         company,
+        side: a.side?.id || 'unassigned',
+        sideLabel: a.side?.label || 'Nobody assigned',
+        meta: a.severity.id === 'escalate'
+          ? `${a.side?.label || 'Nobody assigned'} · supervisor and POC are now copied in`
+          : (a.side?.label || null),
+        href: '/implementation',
       });
     });
   });
 
   (meetings || []).forEach((m) => {
+    // an action reaches you if you run the account it came from, or if it is
+    // parked against your name
+    const ownsMeeting = m.planId ? roleByPlanId.get(m.planId) === 'owner' : false;
+
     (m.actionItems || []).forEach((a, i) => {
       if (a.done || !a.dueDate) return;
+      const mine = a.owner?.trim() && a.owner.trim() === user.name;
+      if (!ownsMeeting && !mine) return;
       const due = toDate(a.dueDate);
       if (!due) return;
       const late = dayDiff(now, due);
@@ -116,25 +171,32 @@ export function buildNotifications(plans = [], meetings = []) {
 
 /* ------------------------------------------------------------- read state */
 
+/**
+ * Read state, keyed by user.
+ *
+ * One shared list would mean A. Rao dismissing a reminder silences it for
+ * M. Desai too — the same bug as an unscoped feed, just less visible. Stored as
+ * one `{ userId: [ids] }` object rather than a key per user so the snapshot
+ * stays a single stable value for useSyncExternalStore.
+ */
 function safeParse(raw) {
   try {
     const v = JSON.parse(raw);
-    return Array.isArray(v) ? v : [];
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   } catch {
-    return [];                                    // corrupt or hand-edited — start clean
+    return {};                                    // corrupt or hand-edited — start clean
   }
 }
 
-const EMPTY = [];
+const EMPTY_MAP = Object.freeze({});
 const listeners = new Set();
 let cachedRaw = null;
-let cachedParsed = EMPTY;
+let cachedParsed = EMPTY_MAP;
 
-export function readIds() {
-  if (typeof window === 'undefined') return EMPTY;
-  const raw = window.localStorage.getItem(READ_KEY) || '[]';
-  // useSyncExternalStore compares snapshots by identity, so the parsed array has
-  // to be cached — re-parsing on every call would loop forever.
+/** The whole `{ userId: [ids] }` map. Cached by raw string so the identity holds. */
+export function readMap() {
+  if (typeof window === 'undefined') return EMPTY_MAP;
+  const raw = window.localStorage.getItem(READ_KEY) || '{}';
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     cachedParsed = safeParse(raw);
@@ -143,12 +205,14 @@ export function readIds() {
 }
 
 /** Server render has no localStorage; everything starts unread and settles on hydrate. */
-export const readIdsServer = () => EMPTY;
+export const readMapServer = () => EMPTY_MAP;
 
 export function subscribeRead(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
+
+export const readIdsFor = (map, userId) => (userId && map?.[userId]) || [];
 
 /**
  * Ids carry the day count, so a notification that gets worse (2 days late →
@@ -156,9 +220,10 @@ export function subscribeRead(fn) {
  * That is deliberate: dismissing "2 days late" should not silence the
  * escalation.
  */
-export function markRead(ids) {
-  if (typeof window === 'undefined') return;
-  const merged = [...new Set([...readIds(), ...ids])].slice(-400);
-  window.localStorage.setItem(READ_KEY, JSON.stringify(merged));
+export function markRead(userId, ids) {
+  if (typeof window === 'undefined' || !userId) return;
+  const map = readMap();
+  const merged = [...new Set([...(map[userId] || []), ...ids])].slice(-400);
+  window.localStorage.setItem(READ_KEY, JSON.stringify({ ...map, [userId]: merged }));
   listeners.forEach((fn) => fn());
 }

@@ -35,9 +35,10 @@ export default function LoginPage() {
     e?.preventDefault();
     setErrorMsg('');
     if (!identifier.trim()) return setErrorMsg('Email address is required.');
+    if (!password) return setErrorMsg('Password is required.');
 
     setBusy(true);
-    const res = signIn(identifier);
+    const res = signIn(identifier, password);
     if (!res.ok) {
       setBusy(false);
       return setErrorMsg(res.error);
@@ -127,14 +128,14 @@ export default function LoginPage() {
 
             <div className="mt-6 pt-5 border-t border-sw-border">
               <div className="text-[12px] font-bold text-sw-font mb-2">
-                Demo accounts — any password works
+                Demo accounts — click to fill
               </div>
               <div className="flex flex-col gap-1.5">
                 {DEMO_USERS.map((u) => (
                   <button
                     key={u.id}
                     type="button"
-                    onClick={() => { setIdentifier(u.email); setErrorMsg(''); }}
+                    onClick={() => { setIdentifier(u.email); setPassword(u.password); setErrorMsg(''); }}
                     className="flex items-center gap-2.5 text-left rounded-[5px] border border-sw-border
                                px-3 py-2 hover:border-sw-blue transition-colors"
                   >
@@ -146,7 +147,9 @@ export default function LoginPage() {
                       <span className="block text-[13px] font-bold text-sw-title truncate">
                         {u.name} · <span className="font-semibold text-sw-font">{u.role}</span>
                       </span>
-                      <span className="block text-[12px] text-sw-font truncate">{u.email}</span>
+                      <span className="block text-[12px] text-sw-font truncate">
+                        {u.email} · <span className="font-semibold">{u.password}</span>
+                      </span>
                     </span>
                   </button>
                 ))}

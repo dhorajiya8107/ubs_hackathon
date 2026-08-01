@@ -11,7 +11,7 @@ import {
 import { sheetFromSpec, downloadStyled } from '@/lib/xlsxStyle';
 import {
   savePlan, subscribePlans, getMode, logAlert, subscribeAlerts,
-  saveMeeting, deleteMeeting, subscribeMeetings,
+  saveMeeting, deleteMeeting, subscribeMeetings, seedDemoPlans,
 } from '@/lib/db';
 import AlertsPanel from '@/components/AlertsPanel';
 import MeetingLog from '@/components/MeetingLog';
@@ -44,6 +44,13 @@ export default function ImplementationPage() {
     const unsub = subscribePlans((rows) => { setPlans(rows); setMode(getMode()); });
     return () => unsub();
   }, []);
+
+  // Put the two worked examples in place once, so the per-user feed has
+  // something to differentiate. Skips anything already there.
+  useEffect(() => {
+    if (!user) return;
+    seedDemoPlans().catch(() => {});   // a failed seed must not block the page
+  }, [user]);
 
   // Chase history, so the panel can show "chased 2x" rather than inviting a third
   useEffect(() => {

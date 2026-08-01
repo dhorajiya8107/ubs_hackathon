@@ -46,6 +46,52 @@ export function severityFor(daysLate) {
   return null;
 }
 
+/* ---------------------------------------------------- which side is late */
+
+export const SIDE = {
+  client:     { id: 'client',     label: 'Waiting on client',   short: 'Client',   tone: 'warn' },
+  internal:   { id: 'internal',   label: 'Waiting on us',       short: 'Us',       tone: 'info' },
+  unassigned: { id: 'unassigned', label: 'Nobody assigned',     short: 'Unassigned', tone: 'error' },
+};
+
+const OUR_ORG = 'superworks';
+
+/**
+ * Which side a task is stuck on.
+ *
+ * "Three days late" is not actionable on its own — the next move is completely
+ * different depending on whether we owe them a configuration or they owe us a
+ * data file. Derived from the participant's row in the contact table rather
+ * than asked for separately, because that table already says who works where.
+ *
+ * An unassigned task counts as neither: it is the worst case, since nobody is
+ * even nominally holding it.
+ */
+export function sideOfTask(plan, task) {
+  const who = task?.participant?.trim();
+  if (!who) return SIDE.unassigned;
+
+  const contact = (plan?.contacts || []).find((c) => c.name?.trim() === who);
+  if (!contact) return SIDE.unassigned;
+
+  const org = (contact.organization || '').trim().toLowerCase();
+  if (contact.responsibility === 'POC') return SIDE.client;
+  if (org && org !== OUR_ORG) return SIDE.client;
+  return SIDE.internal;
+}
+
+/**
+ * The stage's blocking side. Client work wins over ours when both are open —
+ * chasing the client is the longer pole, so that is what the reminder should
+ * lead with.
+ */
+export function sideOfStage(plan, pending = []) {
+  const sides = pending.map((t) => sideOfTask(plan, t).id);
+  if (sides.includes('client')) return SIDE.client;
+  if (sides.includes('internal')) return SIDE.internal;
+  return SIDE.unassigned;
+}
+
 /**
  * Who should be chased for a task.
  *
@@ -110,6 +156,7 @@ export function findAlerts(plan) {
       pendingCount: pending.length,
       totalCount: tasks.length,
       owners,
+      side: sideOfStage(plan, pending),
       recipients: recipientsFor({ plan, task: pending[0], severity }),
     });
   });

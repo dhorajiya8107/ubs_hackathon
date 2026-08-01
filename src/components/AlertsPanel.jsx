@@ -79,6 +79,9 @@ export default function AlertsPanel({ plan, onSent, sentLog = [] }) {
                       ? `${a.daysLate} day${a.daysLate > 1 ? 's' : ''} overdue`
                       : a.severity.label}
                   </Tag>
+                  {/* which side the next move sits with — chasing the client and
+                      finishing our own configuration are different jobs */}
+                  {a.side && <Tag tone={a.side.tone}>{a.side.label}</Tag>}
                   {already.length > 0 && (
                     <Tag tone="none">chased {already.length}×</Tag>
                   )}

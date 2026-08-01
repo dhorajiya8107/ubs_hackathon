@@ -535,6 +535,28 @@ export function subscribeMasterValues(onChange) {
 
 /* --------------------------------------------------- implementation plans */
 
+/**
+ * Put the two worked examples in place, once.
+ *
+ * Skips any company that already exists, so it is safe to call on every load
+ * and will not overwrite edits made during a demo. Returns what it created.
+ */
+export async function seedDemoPlans() {
+  const { demoPlans, DEMO_COMPANIES } = await import('./seedPlans');
+
+  const existing = await listPlans(50);
+  const have = new Set((existing || []).map((p) => p.companyName));
+  if (DEMO_COMPANIES.every((c) => have.has(c))) return [];
+
+  const created = [];
+  for (const plan of demoPlans()) {
+    if (have.has(plan.companyName)) continue;
+    created.push(await savePlan(plan));
+  }
+  return created;
+}
+
+
 export async function savePlan(plan) {
   const record = { ...plan, updatedAtISO: new Date().toISOString() };
 

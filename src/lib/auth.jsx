@@ -6,8 +6,9 @@ import { useSyncExternalStore } from 'react';
  * Prototype sign-in.
  *
  * This is a DEMO session, not authentication: the accounts below are seeded
- * fixtures and any password is accepted. There is no token, no server check and
- * no authorisation — everything still lives in the same Firestore project. It
+ * fixtures with fixed passwords, compared in the browser. There is no token,
+ * no server check and no authorisation — everything still lives in the same
+ * Firestore project. It
  * exists so the prototype can answer three questions the shared spreadsheet
  * never could:
  *
@@ -29,6 +30,7 @@ export const DEMO_USERS = [
     id: 'u-arao',
     name: 'A. Rao',
     email: 'a.rao@example.com',
+    password: 'Titans@2026',
     role: 'Onboarding Executive',
     responsibility: 'Implementation',
     initials: 'AR',
@@ -37,19 +39,25 @@ export const DEMO_USERS = [
     id: 'u-mdesai',
     name: 'M. Desai',
     email: 'm.desai@example.com',
-    role: 'Team Lead',
-    responsibility: 'Supervision',
+    password: 'Titans@2026',
+    role: 'Onboarding Executive',
+    responsibility: 'Implementation',
     initials: 'MD',
   },
   {
     id: 'u-skhan',
     name: 'S. Khan',
     email: 's.khan@example.com',
-    role: 'Support Engineer',
-    responsibility: 'Support',
+    password: 'Titans@2026',
+    role: 'Team Lead',
+    responsibility: 'Supervision',
     initials: 'SK',
   },
 ];
+
+/** Never let a password reach a component, a log, or the notification feed. */
+export const publicUser = (u) =>
+  u && { id: u.id, name: u.name, email: u.email, role: u.role, responsibility: u.responsibility, initials: u.initials };
 
 /* ------------------------------------------------------------- the store */
 
@@ -83,15 +91,25 @@ function subscribe(fn) {
 
 const emit = () => listeners.forEach((fn) => fn());
 
-/** Any password is accepted — see the note at the top of this file. */
-export function signIn(email) {
-  const user =
-    DEMO_USERS.find((u) => u.email.toLowerCase() === String(email || '').trim().toLowerCase()) ||
-    null;
-  if (!user) return { ok: false, error: 'No demo account with that email address' };
-  window.localStorage.setItem(KEY, JSON.stringify(user));
+/**
+ * Check the identifier and password against the seeded accounts.
+ *
+ * Still not authentication: the comparison happens in the browser against
+ * fixtures anyone can read in the bundle, and there is no token or server
+ * check behind it. It is enough to demonstrate two people seeing different
+ * work, which is what it is for.
+ */
+export function signIn(email, password) {
+  const id = String(email || '').trim().toLowerCase();
+  const user = DEMO_USERS.find((u) => u.email.toLowerCase() === id);
+  if (!user) return { ok: false, error: 'No account with that email address' };
+  if (String(password || '') !== user.password) {
+    return { ok: false, error: 'That password is not right' };
+  }
+  const safe = publicUser(user);
+  window.localStorage.setItem(KEY, JSON.stringify(safe));
   emit();
-  return { ok: true, user };
+  return { ok: true, user: safe };
 }
 
 export function signOut() {
