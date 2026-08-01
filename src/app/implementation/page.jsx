@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { Button, Card, Tag, Alert, Stat, Spinner } from '@/components/ui';
+import { Button, Card, Tag, Alert, Stat, Spinner, InputField, toast } from '@/components/ui';
 import { TopBar, SideNav, ContentHeader, ContentBody, FilterBar, FilterSelect } from '@/components/Shell';
 import {
   STAGES, TOTAL_TASKS, RESPONSIBILITIES, SUBSCRIPTION_PRODUCTS,
@@ -30,14 +30,13 @@ export default function ImplementationPage() {
   const [plans, setPlans] = useState(null);
   const [plan, setPlan] = useState(blankPlan);
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState(null);
   const [stageFilter, setStageFilter] = useState('');
   const [mode, setMode] = useState(getMode);
   const [sentLog, setSentLog] = useState([]);
   const [meetings, setMeetings] = useState([]);
   const [savingMeeting, setSavingMeeting] = useState(false);
 
-  const flash = (m) => { setToast(m); setTimeout(() => setToast(null), 2600); };
+  const flash = (m) => toast.success(m);
 
   useEffect(() => {
     const unsub = subscribePlans((rows) => { setPlans(rows); setMode(getMode()); });
@@ -220,31 +219,35 @@ export default function ImplementationPage() {
               {/* ---------------------------------------------- plan header */}
               <Card className="p-5">
                 <h3 className="text-[16px] leading-[18px] font-bold text-sw-title mb-4">Plan details</h3>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <Field label="Company name" required>
-                    <input
-                      value={plan.companyName}
-                      onChange={(e) => setField('companyName', e.target.value)}
-                      placeholder="e.g. Acme Industries Pvt Ltd"
-                      className={inputCls}
-                    />
-                  </Field>
-                  <Field label="Start date">
-                    <input type="date" value={plan.startDate}
-                      onChange={(e) => setField('startDate', e.target.value)} className={inputCls} />
-                  </Field>
-                  <Field label="Expected completion">
-                    <input type="date" value={plan.expectedCompletionDate}
-                      onChange={(e) => setField('expectedCompletionDate', e.target.value)} className={inputCls} />
-                  </Field>
-                  <Field label="Planned duration">
-                    <div className="h-[34px] flex items-center text-[14px] font-bold text-sw-title">
-                      {stats.plannedDays != null ? `${stats.plannedDays} days` : '—'}
-                    </div>
-                  </Field>
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <InputField
+                    label="Company name"
+                    required
+                    value={plan.companyName}
+                    onChange={(v) => setField('companyName', v)}
+                    hint="e.g. Acme Industries Pvt Ltd"
+                  />
+                  <InputField
+                    label="Start date"
+                    type="date"
+                    value={plan.startDate}
+                    onChange={(v) => setField('startDate', v)}
+                  />
+                  <InputField
+                    label="Expected completion"
+                    type="date"
+                    value={plan.expectedCompletionDate}
+                    onChange={(v) => setField('expectedCompletionDate', v)}
+                  />
+                  <InputField
+                    label="Planned duration"
+                    value={stats.plannedDays != null ? `${stats.plannedDays} days` : '—'}
+                    readOnly
+                    disabled
+                  />
                 </div>
 
-                <div className="mt-4">
+                <div className="mt-5">
                   <div className={labelCls}>Subscription products</div>
                   <div className="flex gap-2 flex-wrap">
                     {SUBSCRIPTION_PRODUCTS.map((p) => {
@@ -442,18 +445,10 @@ export default function ImplementationPage() {
         </div>
       </div>
 
-      {toast && (
-        <div className="fixed bottom-6 right-6 bg-sw-title text-white px-5 py-3.5 rounded-lg font-semibold text-sm shadow-xl sw-rise z-50">
-          {toast}
-        </div>
-      )}
     </>
   );
 }
 
-const inputCls =
-  'h-[34px] w-full px-2.5 text-[14px] font-semibold text-sw-title border border-sw-darkborder ' +
-  'rounded-[3px] bg-white focus:outline-none focus:border-sw-blue';
 const labelCls = 'text-[12px] font-semibold text-sw-font mb-1.5';
 const cellCls =
   'w-full min-w-[120px] bg-transparent outline-none text-[14px] focus:ring-1 focus:ring-sw-blue rounded px-1 py-0.5';
@@ -462,14 +457,3 @@ const cellDateCls =
 const cellSelectCls =
   'text-[13px] font-semibold text-sw-title border border-sw-darkborder rounded-[3px] px-1.5 py-1 bg-white';
 
-function Field({ label, required, children }) {
-  return (
-    <div>
-      <div className={labelCls}>
-        {label}
-        {required && <span className="text-sw-red"> *</span>}
-      </div>
-      {children}
-    </div>
-  );
-}

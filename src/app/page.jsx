@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Alert } from '@/components/ui';
+import { Button, Alert, toast } from '@/components/ui';
 import { TopBar, SideNav, ContentHeader, ContentBody } from '@/components/Shell';
 import StepSelect from '@/components/StepSelect';
 import StepSource from '@/components/StepSource';
@@ -30,7 +30,6 @@ export default function Page() {
   const [schemaRemote, setSchemaRemote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [toast, setToast] = useState(null);
 
   const [file, setFile] = useState(null);            // { fileName, format, headers, rows }
   const [detection, setDetection] = useState(null);
@@ -121,7 +120,7 @@ export default function Page() {
     [records, existingEmployees, detection]
   );
 
-  const flash = (msg) => { setToast(msg); setTimeout(() => setToast(null), 2800); };
+  const flash = (msg) => toast.success(msg);
 
   /* --------------------------------------------------------------- load */
 
@@ -480,11 +479,6 @@ export default function Page() {
         </div>
       </div>
 
-      {toast && (
-        <div className="fixed bottom-6 right-6 bg-sw-title text-white px-5 py-3.5 rounded-lg font-semibold text-sm shadow-xl sw-rise z-50">
-          {toast}
-        </div>
-      )}
     </>
   );
 }

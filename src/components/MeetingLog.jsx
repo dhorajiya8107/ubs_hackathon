@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Card, Tag, Spinner } from './ui';
+import { Button, Card, Tag, Spinner, InputField, SelectField, TextareaField } from './ui';
 import {
   MEETING_KINDS, ATTENDANCE, blankMeeting, blankDecision, blankConfigChange, blankAction,
 } from '@/lib/meetings';
@@ -174,34 +174,24 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
       {/* --------------------------------------------------------- form */}
       {draft && (
         <Card className="p-4 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-4">
-            <div>
-              <div className={lbl}>Date</div>
-              <input type="date" value={draft.date} onChange={(e) => patch({ date: e.target.value })} className={inp} />
-            </div>
-            <div>
-              <div className={lbl}>Type</div>
-              <select value={draft.kind} onChange={(e) => patch({ kind: e.target.value })} className={inp}>
-                {MEETING_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
-              </select>
-            </div>
-            <div>
-              <div className={lbl}>Duration (min)</div>
-              <input type="number" min="0" value={draft.durationMins}
-                onChange={(e) => patch({ durationMins: e.target.value })} className={inp} />
-            </div>
-            <div>
-              <div className={lbl}>Recording link</div>
-              <input value={draft.recordingUrl} placeholder="https://…"
-                onChange={(e) => patch({ recordingUrl: e.target.value })} className={inp} />
-            </div>
+          <div className="grid gap-5 sm:grid-cols-4">
+            <InputField label="Date" type="date" value={draft.date} onChange={(v) => patch({ date: v })} />
+            <SelectField
+              label="Type"
+              value={draft.kind}
+              onChange={(v) => patch({ kind: v })}
+              options={MEETING_KINDS}
+
+            />
+            <InputField label="Duration (min)" type="number" min="0" value={draft.durationMins}
+              onChange={(v) => patch({ durationMins: v })} />
+            <InputField label="Recording link" value={draft.recordingUrl}
+              onChange={(v) => patch({ recordingUrl: v })} hint="Paste the call recording URL" />
           </div>
 
-          <div>
-            <div className={lbl}>Subject</div>
-            <input value={draft.subject} placeholder="e.g. Attendance and leave policy walkthrough"
-              onChange={(e) => patch({ subject: e.target.value })} className={inp} />
-          </div>
+          <InputField label="Subject" value={draft.subject}
+            onChange={(v) => patch({ subject: v })}
+            hint="e.g. Attendance and leave policy walkthrough" />
 
           {/* Attendance is the bit the spreadsheet could never hold — a no-show
               is usually why the next stage slips. */}
@@ -210,16 +200,13 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
             <div className="space-y-1.5">
               {(draft.attendees || []).map((a, i) => (
                 <div key={i} className="flex items-center gap-2 flex-wrap">
-                  <input value={a.name} placeholder="Name"
-                    onChange={(e) => patchList('attendees', i, { name: e.target.value })}
-                    className={`${inp} !w-[200px]`} />
-                  <select value={a.status}
-                    onChange={(e) => patchList('attendees', i, { status: e.target.value })}
-                    className={`${inp} !w-[160px]`}>
-                    {Object.values(ATTENDANCE).map((s) => (
-                      <option key={s.id} value={s.id}>{s.label}</option>
-                    ))}
-                  </select>
+                  <InputField
+                    small label="Name" value={a.name} className="w-[220px]"
+                    onChange={(v) => patchList('attendees', i, { name: v })} />
+                  <SelectField
+                    small label="Attendance" value={a.status} className="w-[180px]"
+                    onChange={(v) => patchList('attendees', i, { status: v })}
+                    options={Object.values(ATTENDANCE).map((s) => ({ value: s.id, label: s.label }))} />
                   <button onClick={() => removeFrom('attendees', i)}
                     className="text-[12px] font-bold text-sw-red hover:underline">remove</button>
                 </div>
@@ -238,10 +225,10 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
             onRemove={(i) => removeFrom('decisions', i)}
             render={(d, i) => (
               <>
-                <input value={d.what} placeholder="What was decided"
-                  onChange={(e) => patchList('decisions', i, { what: e.target.value })} className={inp} />
-                <input value={d.why} placeholder="Why — the reason behind it"
-                  onChange={(e) => patchList('decisions', i, { why: e.target.value })} className={inp} />
+                <InputField small label="What was decided" value={d.what}
+                  onChange={(v) => patchList('decisions', i, { what: v })} />
+                <InputField small label="Why — the reason behind it" value={d.why}
+                  onChange={(v) => patchList('decisions', i, { why: v })} />
               </>
             )}
           />
@@ -254,12 +241,12 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
             onRemove={(i) => removeFrom('configChanges', i)}
             render={(c, i) => (
               <>
-                <input value={c.setting} placeholder="Setting, e.g. Leave cycle"
-                  onChange={(e) => patchList('configChanges', i, { setting: e.target.value })} className={inp} />
-                <input value={c.value} placeholder="Set to, e.g. Jan–Dec"
-                  onChange={(e) => patchList('configChanges', i, { value: e.target.value })} className={inp} />
-                <input value={c.reason} placeholder="Because…"
-                  onChange={(e) => patchList('configChanges', i, { reason: e.target.value })} className={inp} />
+                <InputField small label="Setting" value={c.setting}
+                  onChange={(v) => patchList('configChanges', i, { setting: v })} />
+                <InputField small label="Set to" value={c.value}
+                  onChange={(v) => patchList('configChanges', i, { value: v })} />
+                <InputField small label="Reason" value={c.reason}
+                  onChange={(v) => patchList('configChanges', i, { reason: v })} />
               </>
             )}
           />
@@ -271,36 +258,31 @@ export default function MeetingLog({ stageId, meetings, contacts, onSave, onDele
             onRemove={(i) => removeFrom('actionItems', i)}
             render={(a, i) => (
               <>
-                <input value={a.what} placeholder="What needs doing"
-                  onChange={(e) => patchList('actionItems', i, { what: e.target.value })} className={inp} />
-                <input value={a.owner} placeholder="Owner"
-                  onChange={(e) => patchList('actionItems', i, { owner: e.target.value })} className={inp} />
-                <input type="date" value={a.dueDate}
-                  onChange={(e) => patchList('actionItems', i, { dueDate: e.target.value })} className={inp} />
+                <InputField small label="What needs doing" value={a.what}
+                  onChange={(v) => patchList('actionItems', i, { what: v })} />
+                <InputField small label="Owner" value={a.owner}
+                  onChange={(v) => patchList('actionItems', i, { owner: v })} />
+                <InputField small label="Due" type="date" value={a.dueDate}
+                  onChange={(v) => patchList('actionItems', i, { dueDate: v })} />
               </>
             )}
           />
 
-          <div>
-            <div className={lbl}>Open questions (one per line)</div>
-            <textarea
-              rows={2}
-              value={(draft.openQuestions || []).join('\n')}
-              onChange={(e) => patch({ openQuestions: e.target.value.split('\n').filter(Boolean) })}
-              className="w-full px-2.5 py-2 text-[13px] text-sw-title border border-sw-darkborder rounded-[3px] bg-white focus:outline-none focus:border-sw-blue"
-            />
-          </div>
+          <TextareaField
+            label="Open questions"
+            rows={2}
+            value={(draft.openQuestions || []).join('\n')}
+            onChange={(v) => patch({ openQuestions: v.split('\n').filter(Boolean) })}
+            hint="One per line"
+          />
 
-          <div>
-            <div className={lbl}>Notes</div>
-            <textarea
-              rows={3}
-              value={draft.notes}
-              onChange={(e) => patch({ notes: e.target.value })}
-              placeholder="Anything else worth knowing later"
-              className="w-full px-2.5 py-2 text-[13px] text-sw-title border border-sw-darkborder rounded-[3px] bg-white focus:outline-none focus:border-sw-blue"
-            />
-          </div>
+          <TextareaField
+            label="Notes"
+            rows={3}
+            value={draft.notes}
+            onChange={(v) => patch({ notes: v })}
+            hint="Anything else worth knowing later"
+          />
 
           <div className="flex items-center gap-2">
             <Button onClick={save} disabled={busy}>

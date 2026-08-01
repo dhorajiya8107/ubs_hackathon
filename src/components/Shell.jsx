@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from './Logo';
+import NotificationBell from './NotificationBell';
 
 /**
  * App shell mirroring the product's import screen:
@@ -24,88 +26,126 @@ export function TopBar() {
       <div className="px-5 h-[61px] flex items-center gap-4">
         <Logo />
         <div className="flex-1" />
+        <NotificationBell />
       </div>
     </header>
   );
 }
 
+const RECORD_LINKS = [
+  { href: '/history', label: 'Import history' },
+  { href: '/employees', label: 'Employees' },
+  { href: '/master-data', label: 'Master data' },
+  { href: '/profiles', label: 'Mapping profiles' },
+];
+
+/**
+ * The product's side menu: a group row with a rotating chevron over an inner
+ * list, active state marked by a 3px blue bar rather than a filled row.
+ * Structure and classes follow hrms/src/app-hrms/common/side-menu/index.jsx.
+ */
+function MenuGroup({ name, active, open, count, onToggle, children }) {
+  return (
+    <li
+      className={
+        'u_sidemenu-has-list' +
+        (active ? ' u_sidemenu-item-active' : '') +
+        (open ? ' u_sidemenu-item-open' : '')
+      }
+    >
+      <div className="u_sidemenu-item" onClick={onToggle}>
+        <p>
+          {name}
+          {count > 0 && <span className="u_sidemenu-item-count">{count}</span>}
+        </p>
+      </div>
+      <ul className="u_sidemenu-item-list">{children}</ul>
+    </li>
+  );
+}
+
 export function SideNav({ step = 1, onGoStep, hasFile }) {
   const pathname = usePathname();
-  // The import wizard is one route that holds its own state. On any OTHER route
-  // these steps have no click handler, so rendering them as plain divs makes the
-  // sidebar a dead end — you can reach Implementation plan but never get back.
+  // The import wizard is one route holding its own step state. Off that route
+  // the steps have no handler, so they link back to / instead of being a dead end.
   const onImportRoute = pathname === '/';
+  const onRecord = RECORD_LINKS.some((l) => l.href === pathname);
+
+  const [open, setOpen] = useState(() => ({
+    import: true,
+    records: true,
+    onboarding: true,
+  }));
+  const toggle = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
   return (
     <nav className="sw-sidebar">
-      <div className="sw-nav-label">Import</div>
-      {STEPS.map((s) => {
-        const done = onImportRoute && step > s.n;
-        const current = onImportRoute && step === s.n;
-        // Off-route only step 1 is meaningful — the later steps need a loaded file.
-        const reachable = onImportRoute ? s.n <= 2 || (hasFile && s.n <= step) : s.n === 1;
+      <ul className="u_sidemenu">
+        <MenuGroup
+          name="Import"
+          active={onImportRoute}
+          open={open.import}
+          count={onImportRoute ? step : 0}
+          onToggle={() => toggle('import')}
+        >
+          {STEPS.map((s) => {
+            const done = onImportRoute && step > s.n;
+            const current = onImportRoute && step === s.n;
+            // Off-route only step 1 is meaningful — later steps need a loaded file.
+            const reachable = onImportRoute ? s.n <= 2 || (hasFile && s.n <= step) : s.n === 1;
 
-        const body = (
-          <>
-            <span className={'sw-nav-dot ' + (done ? 'is-done' : current ? 'is-current' : '')}>
-              {done ? '✓' : s.n}
-            </span>
-            <span className="truncate">{s.label}</span>
-          </>
-        );
-        const cls =
-          'sw-nav-item ' + (current ? 'is-active ' : '') + (!reachable ? 'is-disabled' : '');
+            const body = (
+              <>
+                <span className={'u_step-pip ' + (done ? 'is-done' : current ? 'is-current' : '')}>
+                  {done ? '✓' : s.n}
+                </span>
+                {s.label}
+              </>
+            );
+            const cls =
+              (current ? 'u_sidemenu-item-list-active' : '') + (reachable ? '' : ' is-disabled');
 
-        if (!onImportRoute) {
-          return reachable ? (
-            <Link key={s.n} href="/" className="block">
-              <div className={cls}>{body}</div>
-            </Link>
-          ) : (
-            <div key={s.n} className={cls}>{body}</div>
-          );
-        }
+            if (!onImportRoute) {
+              return reachable ? (
+                <li key={s.n} className={cls}>
+                  <Link href="/" className="flex items-center">{body}</Link>
+                </li>
+              ) : (
+                <li key={s.n} className={cls}>{body}</li>
+              );
+            }
+            return (
+              <li key={s.n} className={cls} onClick={() => reachable && onGoStep?.(s.n)}>
+                {body}
+              </li>
+            );
+          })}
+        </MenuGroup>
 
-        return (
-          <div key={s.n} className={cls} onClick={() => reachable && onGoStep?.(s.n)}>
-            {body}
-          </div>
-        );
-      })}
+        <MenuGroup
+          name="Records"
+          active={onRecord}
+          open={open.records}
+          onToggle={() => toggle('records')}
+        >
+          {RECORD_LINKS.map((l) => (
+            <li key={l.href} className={pathname === l.href ? 'u_sidemenu-item-list-active' : ''}>
+              <Link href={l.href} className="block">{l.label}</Link>
+            </li>
+          ))}
+        </MenuGroup>
 
-      <div className="sw-nav-label">Records</div>
-      <Link href="/history" className="block">
-        <div className={'sw-nav-item ' + (pathname === '/history' ? 'is-active' : '')}>
-          <span className="sw-nav-dot">≡</span>
-          <span>Import history</span>
-        </div>
-      </Link>
-      <Link href="/employees" className="block">
-        <div className={'sw-nav-item ' + (pathname === '/employees' ? 'is-active' : '')}>
-          <span className="sw-nav-dot">◱</span>
-          <span>Employees</span>
-        </div>
-      </Link>
-      <Link href="/master-data" className="block">
-        <div className={'sw-nav-item ' + (pathname === '/master-data' ? 'is-active' : '')}>
-          <span className="sw-nav-dot">▤</span>
-          <span>Master data</span>
-        </div>
-      </Link>
-      <Link href="/profiles" className="block">
-        <div className={'sw-nav-item ' + (pathname === '/profiles' ? 'is-active' : '')}>
-          <span className="sw-nav-dot">⇄</span>
-          <span>Mapping profiles</span>
-        </div>
-      </Link>
-
-      <div className="sw-nav-label">Onboarding</div>
-      <Link href="/implementation" className="block">
-        <div className={'sw-nav-item ' + (pathname === '/implementation' ? 'is-active' : '')}>
-          <span className="sw-nav-dot">☰</span>
-          <span>Implementation plan</span>
-        </div>
-      </Link>
+        <MenuGroup
+          name="Onboarding"
+          active={pathname === '/implementation'}
+          open={open.onboarding}
+          onToggle={() => toggle('onboarding')}
+        >
+          <li className={pathname === '/implementation' ? 'u_sidemenu-item-list-active' : ''}>
+            <Link href="/implementation" className="block">Implementation plan</Link>
+          </li>
+        </MenuGroup>
+      </ul>
     </nav>
   );
 }

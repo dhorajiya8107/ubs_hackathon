@@ -1,5 +1,6 @@
 import { Mulish } from 'next/font/google';
 import './globals.css';
+import { Toaster } from '@/components/ui';
 
 const mulish = Mulish({
   variable: '--font-mulish',
@@ -21,6 +22,7 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${mulish.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}
+        <Toaster />
       </body>
     </html>
   );

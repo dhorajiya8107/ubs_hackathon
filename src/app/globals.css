@@ -24,6 +24,7 @@
   --color-sw-purple:      #9a5bff;
 
   --color-sw-border:      #e8eaf2;
+  --color-sw-lightborder: #e8eaf2;
   --color-sw-darkborder:  #d6d9e5;
 
   --font-sans: Mulish, 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -52,11 +53,18 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
      hrms/src/styles/common/_company-onboard-layout.scss
    ========================================================================== */
 
-/* --- shell: .u_settings-layout / -left-sidebar / -content ---------------- */
+/* --- shell: .u_settings-layout / -left-sidebar / -content ----------------
+   hrms/src/styles/app/settings/_settings.scss. The sidebar is WHITE, not a
+   grey rail — the only thing separating it from the content is the 1px
+   border-left on the content pane. */
 .sw-shell        { display: flex; flex: 1; min-height: 0; }
-.sw-sidebar      { width: 270px; flex-shrink: 0; background: var(--color-sw-bg); overflow-y: auto; }
+.sw-sidebar      { max-width: 270px; width: 100%; flex-shrink: 0;
+                   background: #fff; overflow-y: auto; }
 .sw-content      { flex: 1; min-width: 0; display: flex; flex-direction: column;
-                   background: #fff; border-left: 1px solid var(--color-sw-border); }
+                   background: #fff; border-left: 1px solid var(--color-sw-lightborder); }
+@media screen and (max-width: 991px) {
+  .sw-sidebar { max-width: 240px; }
+}
 
 /* --- .u_content-header: height 61px, padding 10px 20px ------------------- */
 .sw-content-header {
@@ -96,24 +104,97 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
 .sw-table--sticky-first td:first-child { position: sticky; left: 0; z-index: 2; background: inherit; }
 .sw-table--sticky-first thead th:first-child { z-index: 3; background: var(--color-sw-thead); }
 
-/* --- side menu ----------------------------------------------------------- */
-.sw-nav-label { font-size: 11px; font-weight: 800; letter-spacing: .1em;
-                text-transform: uppercase; color: var(--color-sw-lightfont);
-                padding: 16px 20px 6px; }
-.sw-nav-item  { display: flex; align-items: center; gap: 10px;
-                padding: 10px 20px; font-size: 14px; font-weight: 600;
-                color: var(--color-sw-font); cursor: pointer; border-left: 3px solid transparent; }
-.sw-nav-item:hover        { background: var(--color-sw-lightblue); }
-.sw-nav-item.is-active    { background: #fff; color: var(--color-sw-blue);
-                            border-left-color: var(--color-sw-blue); font-weight: 700; }
-.sw-nav-item.is-disabled  { opacity: .45; cursor: default; }
-.sw-nav-item.is-disabled:hover { background: transparent; }
-.sw-nav-dot   { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
-                display: flex; align-items: center; justify-content: center;
-                font-size: 11px; font-weight: 800;
-                background: var(--color-sw-border); color: var(--color-sw-font); }
-.sw-nav-dot.is-done    { background: var(--color-sw-green); color: #fff; }
-.sw-nav-dot.is-current { background: var(--color-sw-blue); color: #fff; }
+/* --- side menu -----------------------------------------------------------
+   hrms/src/styles/app/settings/_sidebar.scss, structure from
+   hrms/src/app-hrms/common/side-menu/index.jsx.
+
+   Two levels: a bold group row that carries a rotating chevron, and an inner
+   list that opens beneath it. The active marker is a 3px blue bar bled into
+   the li's 10px side margin — not a background fill. */
+.u_sidemenu { background: #fff; height: 100%; }
+.u_sidemenu > li { list-style: none; background: #fff; margin: 0 10px; }
+
+.u_sidemenu-item {
+  padding: 15px 5px; position: relative; cursor: pointer;
+  border-top: 1px solid var(--color-sw-lightborder);
+}
+.u_sidemenu-item p {
+  font: 600 14px/18px var(--font-sans);
+  color: var(--color-sw-title);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.u_sidemenu > li:hover > .u_sidemenu-item p,
+.u_sidemenu > li.u_sidemenu-item-active > .u_sidemenu-item p { color: var(--color-sw-blue); }
+.u_sidemenu > li.u_sidemenu-item-active > .u_sidemenu-item p { font-weight: 700; }
+.u_sidemenu > li:hover > .u_sidemenu-item::before,
+.u_sidemenu > li.u_sidemenu-item-active > .u_sidemenu-item::before {
+  content: ''; position: absolute; top: 50%; transform: translateY(-50%);
+  left: -10px; width: 3px; height: 30px; background: var(--color-sw-blue);
+}
+
+/* chevron for a group that has children — the count badge sits inside the flex
+   row, so the row needs to clear the absolutely-positioned chevron or the two
+   stack on top of each other */
+.u_sidemenu-has-list > .u_sidemenu-item p { padding-right: 22px; }
+.u_sidemenu-has-list > .u_sidemenu-item::after {
+  content: ''; position: absolute; right: 10px; top: 18px;
+  width: 8px; height: 8px;
+  border: 1.5px solid var(--color-sw-title);
+  border-right-color: transparent; border-top-color: transparent;
+  transform: rotate(-46deg);
+}
+.u_sidemenu-has-list.u_sidemenu-item-active > .u_sidemenu-item::after {
+  border-left-color: var(--color-sw-blue); border-bottom-color: var(--color-sw-blue);
+}
+.u_sidemenu-has-list.u_sidemenu-item-open > .u_sidemenu-item::after {
+  transform: rotate(135deg); top: 21px;
+}
+
+.u_sidemenu-item-list { max-height: 0; overflow: hidden; }
+.u_sidemenu-item-open > .u_sidemenu-item-list {
+  max-height: fit-content; padding: 8px 5px;
+  border-top: 1px solid var(--color-sw-lightborder);
+}
+.u_sidemenu-item-list li {
+  font: 400 14px/18px var(--font-sans);
+  color: var(--color-sw-title);
+  position: relative; padding: 8px 15px; cursor: pointer;
+  white-space: break-spaces; list-style: none;
+}
+.u_sidemenu-item-list li:hover,
+.u_sidemenu-item-list li.u_sidemenu-item-list-active { color: var(--color-sw-blue); }
+.u_sidemenu-item-list li:hover::before,
+.u_sidemenu-item-list li.u_sidemenu-item-list-active::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 20px; border-radius: 0 10px 10px 0;
+  background: var(--color-sw-blue);
+}
+.u_sidemenu-item-list li.is-disabled { opacity: .45; cursor: default; }
+.u_sidemenu-item-list li.is-disabled:hover { color: var(--color-sw-title); }
+.u_sidemenu-item-list li.is-disabled:hover::before { display: none; }
+
+/* step number / status pip, product's .u_sidemenu-item-count */
+.u_sidemenu-item-count {
+  width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font: 700 10px/12px var(--font-sans);
+  background: rgba(0, 122, 255, .1); color: var(--color-sw-blue);
+}
+.u_step-pip {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 700 10px/12px var(--font-sans); margin-right: 8px;
+  background: var(--color-sw-lightborder); color: var(--color-sw-font);
+}
+.u_step-pip.is-done    { background: var(--color-sw-green); color: #fff; }
+.u_step-pip.is-current { background: var(--color-sw-blue); color: #fff; }
+
+@media screen and (max-width: 991px) {
+  .u_sidemenu-item { padding: 12px 5px; }
+}
+@media screen and (max-width: 1366px) {
+  .u_sidemenu-item-list li { font-size: 12px; line-height: 16px; }
+}
 
 /* thin, recessive scrollbars */
 *::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -125,3 +206,155 @@ h1, h2, h3, h4, h5, h6 { color: var(--color-sw-title); margin: 0; font-weight: 8
 
 @keyframes sw-rise { from { opacity: 0; transform: translateY(8px); } }
 .sw-rise { animation: sw-rise .25s ease both; }
+
+/* ------------------------------------------------------------ form controls
+   Ported from framework/v2/UInput/_u_input.scss and
+   framework/v2/UToggleSwitch/toggleswitch.scss.
+
+   The product's field is a floating notched label, not a label stacked above an
+   input: the label sits vertically centred inside the box and rises onto the
+   border once the field has focus or a value, its white background punching a
+   notch through the border. The label IS the placeholder — the product never
+   shows both — so helper text goes underneath in .u_infoLabel.
+
+   Metrics are the product's own: 14/16 at 500 weight, 16px/18px padding, 5px
+   radius, 1px #d6d9e5 border, blue on focus, and the same drop to 12/14 with
+   14px padding at the 1366px breakpoint. */
+.u_input { position: relative; }
+
+.u_input > label {
+  font-weight: 500; font-size: 14px; line-height: 16px;
+  color: var(--color-sw-font);
+  position: absolute; top: 50%; left: 0;
+  transform: translate(13px, -50%);
+  pointer-events: none;
+  transition: .2s linear;
+  background: #fff;
+  padding: 2px 6px;
+  white-space: nowrap;
+  max-width: calc(100% - 26px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.u_input > label span { color: var(--color-sw-red); }
+
+.u_input input,
+.u_input select,
+.u_input textarea {
+  font-weight: 500; font-size: 14px; line-height: 16px;
+  color: var(--color-sw-font);
+  display: block; width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--color-sw-darkborder);
+  border-radius: 5px;
+  background: #fff;
+  outline: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+.u_input input:hover,
+.u_input select:hover,
+.u_input textarea:hover { border-color: var(--color-sw-title); }
+
+.u_input input:focus,
+.u_input select:focus,
+.u_input textarea:focus { border-color: var(--color-sw-blue); }
+
+/* Raised label. :placeholder-shown drives text inputs with no re-render;
+   .is-filled covers select and date, where it never applies. */
+.u_input input:focus ~ label,
+.u_input input:not(:placeholder-shown) ~ label,
+.u_input textarea:focus ~ label,
+.u_input textarea:not(:placeholder-shown) ~ label,
+.u_input select:focus ~ label,
+.u_input.is-filled > label {
+  font-size: 12px; line-height: 14px;
+  top: -8px;
+  transform: translate(13px, 0%);
+}
+.u_input input:focus ~ label,
+.u_input select:focus ~ label,
+.u_input textarea:focus ~ label { color: var(--color-sw-blue); }
+
+.u_input input:not(:placeholder-shown),
+.u_input textarea:not(:placeholder-shown),
+.u_input.is-filled input,
+.u_input.is-filled select { color: var(--color-sw-title); }
+
+/* native select needs its own chevron once appearance is stripped */
+.u_input select {
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2373788b' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  cursor: pointer;
+}
+
+/* textarea's label hangs from the top rather than centring */
+.u_input-textarea > label { top: 12px; transform: translate(5px, 0%); }
+.u_input-textarea textarea { padding: 16px 10px; resize: none; min-height: 80px; }
+.u_input-textarea textarea:focus ~ label,
+.u_input-textarea textarea:not(:placeholder-shown) ~ label,
+.u_input-textarea.is-filled > label { top: -8px; transform: translate(5px, 0%); }
+
+/* compact variant for dense rows */
+.u_input-small input,
+.u_input-small select { padding: 11px 18px; }
+
+.u_input-error input,
+.u_input-error select,
+.u_input-error textarea { border-color: var(--color-sw-red) !important; }
+.u_input-error > label { color: var(--color-sw-red) !important; }
+.u_error { font-size: 14px; color: var(--color-sw-red); margin-top: 3px; }
+.u_error:empty { display: none; }
+.u_infoLabel { padding-top: .5rem; font-weight: 500; font-size: 12px;
+               line-height: 14px; color: var(--color-sw-font); font-style: italic; }
+
+@media screen and (max-width: 1366px) {
+  .u_input > label { font-size: 12px; line-height: 14px; }
+  .u_input input,
+  .u_input select,
+  .u_input textarea { font-size: 12px; line-height: 14px; padding: 14px 18px; }
+  .u_input select { padding-right: 38px; }
+  .u_input-textarea textarea { padding: 14px 10px; }
+  .u_input-small input,
+  .u_input-small select { padding: 10px 18px; }
+}
+
+.u_toggle-switch { display: flex; align-items: center; }
+.u_toggle-switch input[type="checkbox"] { height: 0; width: 0; visibility: hidden; position: absolute; }
+.u_toggle-switch label {
+  cursor: pointer; text-indent: -9999px;
+  width: 30px; height: 18px; flex-shrink: 0;
+  background: rgba(115, 120, 139, .15);
+  display: block; border-radius: 100px;
+  border: 1px solid var(--color-sw-font);
+  position: relative;
+}
+.u_toggle-switch input:checked + label {
+  border-color: var(--color-sw-blue);
+  background: rgba(0, 122, 255, .15);
+}
+.u_toggle-switch label::after {
+  content: ""; position: absolute; top: 50%; transform: translateY(-50%);
+  left: 2px; width: 12px; height: 12px;
+  background: var(--color-sw-font); border-radius: 100px; transition: .3s;
+}
+.u_toggle-switch input:checked + label::after {
+  left: unset; right: 2px; background: var(--color-sw-blue);
+}
+.u_toggle-switch span {
+  font-weight: 500; font-size: 14px; line-height: 18px;
+  color: var(--color-sw-font); margin-left: 10px;
+}
+
+/* Radix Select wearing the same floating label. Its trigger is a button, so
+   :placeholder-shown cannot drive the label — the Field sets .is-filled, and
+   focus-within covers the open state. */
+.u_input-radix:focus-within > label,
+.u_input-radix:has([data-state='open']) > label {
+  font-size: 12px; line-height: 14px;
+  top: -8px; transform: translate(13px, 0%);
+  color: var(--color-sw-blue);
+}
