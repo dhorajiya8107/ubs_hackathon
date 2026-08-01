@@ -166,16 +166,19 @@ export default function AlertsPanel({ plan, onSent, sentLog = [] }) {
 
       {preview && (
         <div
-          className="fixed inset-0 bg-[rgba(30,37,56,.45)] z-50 flex items-center justify-center p-5"
+          className="implementation-preview-backdrop fixed inset-0 z-50 flex items-center justify-center p-5"
           onClick={() => setPreview(null)}
         >
-          <div className="bg-white rounded-[5px] w-full max-w-[560px]" onClick={(e) => e.stopPropagation()}>
-            <div className="px-5 py-4 border-b border-sw-border">
+          <div className="implementation-preview-dialog bg-white w-full max-w-[600px]" onClick={(e) => e.stopPropagation()}>
+            <div className="implementation-preview-head px-5 py-4 border-b border-sw-border">
+              <span className="implementation-preview-icon" aria-hidden="true">M</span>
+              <div>
               <div className="font-bold text-sw-title text-sm">
                 Message to {preview.recipient.name || '(unnamed)'}
               </div>
               <div className="text-[12px] mt-0.5">
                 {composeSubject({ plan, alert: preview.alert })}
+              </div>
               </div>
             </div>
             <div className="p-5">

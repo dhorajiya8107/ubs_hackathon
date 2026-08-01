@@ -354,6 +354,37 @@ export default function ImplementationPage() {
   const visibleStages = stageFilter
     ? stats.byStage.filter((s) => s.id === stageFilter)
     : stats.byStage;
+  const trackedSeconds = stats.byStage.reduce(
+    (stageTotal, stage) => stageTotal + stage.tasks.reduce(
+      (taskTotal, task) => taskTotal + timerSeconds(task, timerNow), 0
+    ), 0
+  );
+  const activeTask = stats.byStage
+    .flatMap((stage) => stage.tasks.map((task) => ({ ...task, stageName: stage.name })))
+    .find((task) => task.timerStartedAt);
+  const lateStages = stats.byStage.filter((stage) => stage.slipDays > 0).length;
+  const viewMeta = {
+    overview: {
+      eyebrow: 'Implementation command centre',
+      title: 'Onboarding health at a glance',
+      copy: 'See progress, stage readiness and the follow-ups that need attention before go-live.',
+    },
+    setup: {
+      eyebrow: 'Plan foundation',
+      title: 'Client plan setup',
+      copy: 'Keep dates, subscribed products and every implementation contact in one shared plan.',
+    },
+    tasks: {
+      eyebrow: 'Live delivery tracker',
+      title: 'Stage-by-stage execution',
+      copy: 'Track ownership, dates and time spent while completion rolls up automatically.',
+    },
+    meetings: {
+      eyebrow: 'Client memory',
+      title: 'Meeting knowledge repository',
+      copy: 'Capture decisions, actions and open questions against the stage where the work happened.',
+    },
+  }[activeView];
 
   return (
     <>
@@ -409,6 +440,9 @@ export default function ImplementationPage() {
                         {s.done}/{s.total}
                       </span>
                       {s.worstSlip > 0 && <Tag tone="error">+{s.worstSlip}d</Tag>}
+                      <span className="implementation-account-progress" aria-hidden="true">
+                        <i style={{ width: `${s.total ? (s.done / s.total) * 100 : 0}%` }} />
+                      </span>
                     </button>
                   );
                 })}
@@ -437,6 +471,18 @@ export default function ImplementationPage() {
                 </button>
               ))}
             </div>
+
+            <section className="implementation-view-heading">
+              <div>
+                <span>{viewMeta.eyebrow}</span>
+                <h2>{viewMeta.title}</h2>
+                <p>{viewMeta.copy}</p>
+              </div>
+              <div className={`implementation-health-pill ${stats.worstSlip > 0 ? 'is-risk' : 'is-healthy'}`}>
+                <i aria-hidden="true" />
+                {stats.worstSlip > 0 ? `${lateStages} stage${lateStages === 1 ? '' : 's'} need attention` : 'Plan is on track'}
+              </div>
+            </section>
 
             <div key={activeView} className="implementation-view u_p-20 space-y-5 u_view-enter">
               {activeView === 'overview' && <>
@@ -512,7 +558,7 @@ export default function ImplementationPage() {
               </>}
 
               {activeView === 'meetings' &&
-              <section className="u_content-form u_p-20">
+              <section className="u_content-form u_p-20 implementation-meeting-search">
                 <h6>Meeting knowledge</h6>
                 <div className="flex items-end gap-3 flex-wrap">
                   <div className="min-w-[260px] flex-1">
@@ -546,7 +592,7 @@ export default function ImplementationPage() {
 
               {/* ---------------------------------------------- plan header */}
               {activeView === 'setup' && <>
-              <section className="u_content-form u_p-20">
+              <section className="u_content-form u_p-20 implementation-setup-card">
                 <h6>Plan details</h6>
                 {/* u_row + u_col-4 — three fields per row, the layout
                     basic-info.jsx uses for every profile section */}
@@ -616,7 +662,7 @@ export default function ImplementationPage() {
               </section>
 
               {/* ------------------------------------------------- contacts */}
-              <section className="u_content-form">
+              <section className="u_content-form implementation-setup-card implementation-contacts-card">
                 <div className="u_content-form-toolbar px-5 pt-5">
                   <h6>Team &amp; points of contact</h6>
                   <Button variant="white" onClick={addContact}>Add contact</Button>
@@ -679,9 +725,38 @@ export default function ImplementationPage() {
               </span>
             </FilterBar>
 
+            {activeView === 'tasks' && (
+              <section className="u_task-overview" aria-label="Task progress summary">
+                <div className="is-progress">
+                  <span>Overall progress</span>
+                  <strong>{stats.total ? Math.round((stats.done / stats.total) * 100) : 0}%</strong>
+                  <small>{stats.done} of {stats.total} tasks completed</small>
+                  <i><b style={{ width: `${stats.total ? (stats.done / stats.total) * 100 : 0}%` }} /></i>
+                </div>
+                <div className="is-time">
+                  <span>Total tracked time</span>
+                  <strong>{formatTimer(trackedSeconds)}</strong>
+                  <small>Across all onboarding stages</small>
+                </div>
+                <div className={activeTask ? 'is-active' : 'is-idle'}>
+                  <span>Active timer</span>
+                  <strong>{activeTask ? activeTask.name : 'No timer running'}</strong>
+                  <small>{activeTask ? activeTask.stageName : 'Start a task when work begins'}</small>
+                </div>
+                <div className={lateStages ? 'is-late' : 'is-ready'}>
+                  <span>Needs attention</span>
+                  <strong>{lateStages}</strong>
+                  <small>{lateStages ? `Late stage${lateStages === 1 ? '' : 's'} to review` : 'No stages currently late'}</small>
+                </div>
+              </section>
+            )}
+
             {visibleStages.map((stage) => (
-              <div key={stage.id} className="border-b border-sw-border last:border-0">
-                <div className="px-5 py-3 bg-sw-bg flex items-center gap-3 flex-wrap">
+              <section key={stage.id} className="u_task-stage">
+                <div className="u_task-stage__header">
+                  <span className="u_task-stage__number">
+                    {stats.byStage.findIndex((item) => item.id === stage.id) + 1}
+                  </span>
                   <span className="font-bold text-sw-title text-[14px]">{stage.name}</span>
                   <Tag tone={stage.status === 'done' ? 'done' : stage.status === 'partial' ? 'partial' : 'none'}>
                     {stage.done}/{stage.total}
@@ -694,7 +769,12 @@ export default function ImplementationPage() {
                     <strong>{formatTimer(stage.tasks.reduce((total, task) => total + timerSeconds(task, timerNow), 0))}</strong>
                   </span>
 
-                  <div className="ml-auto flex items-center gap-2 flex-wrap">
+                  <span className="u_task-stage__progress" title={`${stage.done} of ${stage.total} complete`}>
+                    <i><b style={{ width: `${stage.total ? (stage.done / stage.total) * 100 : 0}%` }} /></i>
+                    <small>{stage.total ? Math.round((stage.done / stage.total) * 100) : 0}%</small>
+                  </span>
+
+                  <div className="u_task-stage__dates ml-auto flex items-center gap-2 flex-wrap">
                     <label className="text-[12px] font-semibold text-sw-font">Set expected</label>
                     <input type="date" onChange={(e) => e.target.value && setStageDate(stage.id, e.target.value)}
                       className="h-[30px] text-[12px] border border-sw-darkborder rounded-[3px] px-2 bg-white" />
@@ -704,7 +784,7 @@ export default function ImplementationPage() {
                   </div>
                 </div>
 
-                {activeView === 'tasks' && <div className="sw-table sw-table--nowrap sw-table--hover">
+                {activeView === 'tasks' && <div className="u_task-table sw-table sw-table--nowrap sw-table--hover">
                   <table>
                     <thead>
                       <tr>
@@ -718,7 +798,7 @@ export default function ImplementationPage() {
                     </thead>
                     <tbody>
                       {stage.tasks.map((t) => (
-                        <tr key={t.name}>
+                        <tr key={t.name} className={t.timerStartedAt ? 'is-running' : t.completionDate ? 'is-complete' : ''}>
                           <td>
                             <div className="flex items-center gap-2.5">
                               <span className={
@@ -788,7 +868,7 @@ export default function ImplementationPage() {
                   canViewInternal={canViewInternal}
                 />
                 }
-              </div>
+              </section>
             ))}
             </div>}
 
